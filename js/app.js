@@ -354,9 +354,47 @@
     return 'https://wa.me/' + targetWa + '?text=' + encodeURIComponent(msg);
   }
 
+  function sfx(name) {
+    try {
+      if (global.SoundFX && typeof global.SoundFX[name] === 'function') {
+        global.SoundFX[name]();
+      }
+    } catch (e) {}
+  }
+
+  function updateSoundButtonLabel() {
+    var btn = $('btn-sound-toggle');
+    if (!btn || !global.SoundFX) return;
+    var on = global.SoundFX.isEnabled();
+    btn.textContent = on ? '🔊 Sonido ON' : '🔇 Silencio';
+  }
+
+  function updateFuelGauge(val) {
+    var pct = Math.max(0, Math.min(100, Number(val) || 0));
+    if ($('fuel-pct-badge')) $('fuel-pct-badge').textContent = pct + '%';
+    var arc = $('fuel-gauge-arc');
+    if (arc) {
+      var len = 135.1;
+      arc.style.strokeDashoffset = String(len - (len * pct) / 100);
+    }
+  }
+
+  function updateTelemetrySteps() {
+    var hasMap = state.pins.length > 0;
+    var hasPhotos = state.photos.some(Boolean);
+    var hasData = Boolean(($('inp-patente') && $('inp-patente').value.trim()) && ($('inp-modelo') && $('inp-modelo').value.trim()));
+    var hasSig = !!state.sigHasStroke;
+    var map = { map: hasMap, photos: hasPhotos, data: hasData, sig: hasSig };
+    Object.keys(map).forEach(function (k) {
+      var el = document.querySelector('[data-tel-step="' + k + '"]');
+      if (el) el.classList.toggle('is-done', !!map[k]);
+    });
+  }
+
   function updateWaHref() {
     var acta = collectCurrentActa();
     $('btn-wa-acta').href = buildWhatsAppActaHref(acta);
+    updateTelemetrySteps();
   }
 
   function renderPatio() {
@@ -437,7 +475,17 @@
   }
 
   function bindEvents() {
+    if ($('btn-sound-toggle')) {
+      $('btn-sound-toggle').addEventListener('click', function () {
+        if (global.SoundFX) {
+          global.SoundFX.setEnabled(!global.SoundFX.isEnabled());
+          updateSoundButtonLabel();
+        }
+      });
+    }
+
     $('btn-theme-toggle').addEventListener('click', function () {
+      sfx('toggle');
       state.darkMode = !state.darkMode;
       document.body.classList.toggle('theme-dark', state.darkMode);
       $('btn-theme-toggle').textContent = state.darkMode ? '☀ Modo Día' : '☾ Modo Taller';
@@ -447,6 +495,7 @@
     $('veh-type-pills').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-veh]');
       if (!btn) return;
+      sfx('click');
       state.vehicleType = btn.getAttribute('data-veh');
       renderVehiclePills();
       renderBlueprint();
@@ -455,6 +504,7 @@
     $('dmg-type-pills').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-dmg]');
       if (!btn) return;
+      sfx('click');
       state.activeDamageType = btn.getAttribute('data-dmg');
       renderDamagePills();
     });
@@ -462,12 +512,14 @@
     $('blueprint-stage').addEventListener('click', function (e) {
       var pinBtn = e.target.closest('[data-pin-idx]');
       if (pinBtn) {
+        sfx('click');
         var idx = Number(pinBtn.getAttribute('data-pin-idx'));
         state.pins.splice(idx, 1);
         renderBlueprint();
         updateWaHref();
         return;
       }
+      sfx('pin');
       var rect = $('blueprint-stage').getBoundingClientRect();
       var xPct = Math.max(4, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
       var yPct = Math.max(6, Math.min(94, ((e.clientY - rect.top) / rect.height) * 100));
@@ -480,12 +532,14 @@
     $('damage-list').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-del-pin]');
       if (!btn) return;
+      sfx('click');
       state.pins.splice(Number(btn.getAttribute('data-del-pin')), 1);
       renderBlueprint();
       updateWaHref();
     });
 
     $('btn-clear-pins').addEventListener('click', function () {
+      sfx('click');
       state.pins = [];
       renderBlueprint();
       updateWaHref();
@@ -497,27 +551,36 @@
       var idx = Number(inp.getAttribute('data-photo-file'));
       var reader = new FileReader();
       reader.onload = function (ev) {
+        sfx('shutter');
         state.photos[idx] = ev.target.result;
         renderPhotosGrid();
+        updateTelemetrySteps();
       };
       reader.readAsDataURL(inp.files[0]);
     });
 
-    $('btn-load-demo-photos').addEventListener('click', generateProceduralDemoPhotos);
+    $('btn-load-demo-photos').addEventListener('click', function () {
+      sfx('shutter');
+      generateProceduralDemoPhotos();
+      updateTelemetrySteps();
+    });
 
     $('btn-km-minus').addEventListener('click', function () {
+      sfx('tick');
       var v = Math.max(0, Number($('inp-km').value || 0) - 1000);
       $('inp-km').value = String(v);
       updateWaHref();
     });
     $('btn-km-plus').addEventListener('click', function () {
+      sfx('tick');
       var v = Number($('inp-km').value || 0) + 1000;
       $('inp-km').value = String(v);
       updateWaHref();
     });
 
     $('inp-fuel').addEventListener('input', function (e) {
-      $('fuel-pct-badge').textContent = e.target.value + '%';
+      sfx('tick');
+      updateFuelGauge(e.target.value);
       updateWaHref();
     });
 
@@ -530,12 +593,14 @@
       if (!btn) return;
       var p = TS.WORK_PRESETS[Number(btn.getAttribute('data-preset'))];
       if (!p) return;
+      sfx('click');
       $('inp-work-desc').value = p.label;
       $('inp-work-price').value = String(state.tenant.currency === 'CLP' ? p.priceCLP : p.priceARS);
       updateWaHref();
     });
 
     $('btn-save-acta').addEventListener('click', function () {
+      sfx('stamp');
       var acta = collectCurrentActa();
       state.actas.unshift(acta);
       saveActas();
@@ -548,6 +613,7 @@
 
     // Owner panel & auth
     $('btn-open-owner').addEventListener('click', function () {
+      sfx('click');
       state.view = state.view === 'owner' ? 'reception' : 'owner';
       syncOwnerView();
     });
@@ -633,9 +699,24 @@
     });
   }
 
+  function dismissBootSplash() {
+    var el = $('boot-splash');
+    if (!el || el.classList.contains('is-done')) return;
+    el.classList.add('is-done');
+  }
+
   function init() {
     loadData();
     applyBrand();
+    if ($('boot-brand-label') && state.tenant) {
+      $('boot-brand-label').textContent = state.tenant.businessName;
+    }
+    var splash = $('boot-splash');
+    if (splash) {
+      splash.addEventListener('click', dismissBootSplash);
+      setTimeout(dismissBootSplash, 760);
+    }
+    updateSoundButtonLabel();
     renderVehiclePills();
     renderDamagePills();
     renderBlueprint();
@@ -643,6 +724,7 @@
     renderChecklistAndPresets();
     setupSignaturePad();
     bindEvents();
+    updateFuelGauge($('inp-fuel') ? $('inp-fuel').value : 50);
     updateWaHref();
   }
 

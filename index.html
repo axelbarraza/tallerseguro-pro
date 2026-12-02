@@ -8,10 +8,29 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
+  <!-- Kinetic Instrument Boot Screen -->
+  <div id="boot-splash" class="boot-splash" role="status" aria-label="Iniciando TallerSeguro Pro">
+    <div class="boot-chassis">
+      <div class="boot-top">
+        <span class="boot-led"></span>
+        <span class="mono" style="font-size:11px;letter-spacing:0.12em;">TS-PRO · INSTRUMENTO DE TALLER</span>
+      </div>
+      <svg class="boot-wireframe" viewBox="0 0 220 76" fill="none" aria-hidden="true">
+        <path class="wire-draw" d="M22 50 L36 30 L74 18 L142 18 L178 30 L198 44 L198 54 L22 54 Z" stroke="#FF5A1F" stroke-width="2.2" stroke-linejoin="round" />
+        <circle class="wire-draw" cx="62" cy="54" r="11" stroke="#F4F4F5" stroke-width="2" />
+        <circle class="wire-draw" cx="162" cy="54" r="11" stroke="#F4F4F5" stroke-width="2" />
+        <line x1="78" y1="20" x2="72" y2="38" stroke="#94A3B8" stroke-width="1.5" />
+        <line x1="138" y1="20" x2="146" y2="38" stroke="#94A3B8" stroke-width="1.5" />
+      </svg>
+      <div id="boot-brand-label" class="boot-title">TallerSeguro Pro</div>
+      <div class="boot-bar-track"><div class="boot-bar-fill"></div></div>
+      <div class="boot-meta mono">CALIBRANDO MAPA CAD · FIRMA TÁCTIL · PDF OFFLINE</div>
+    </div>
+  </div>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-wrap">
@@ -35,6 +54,7 @@
       </div>
 
       <div class="topbar-actions">
+        <button type="button" id="btn-sound-toggle" class="btn btn-sm btn-ghost" title="Activar o silenciar sonido táctil">🔊 Sonido ON</button>
         <button type="button" id="btn-theme-toggle" class="btn btn-sm btn-ghost">☾ Modo Taller</button>
         <button type="button" id="btn-open-owner" class="btn btn-sm btn-dark">Panel Patio (PIN 1234)</button>
       </div>
@@ -47,10 +67,16 @@
          ================================================================ -->
     <section id="reception-view">
       <div class="hero-strip">
-        <div>
+        <div style="min-width:0;flex:1;">
           <div class="hero-kicker" id="hero-city-kicker">RECEPCIÓN DIGITAL SIN PAPEL</div>
           <h2 class="hero-title">Acta Legal de Ingreso Vehicular con Firma Táctil y PDF</h2>
           <p class="hero-sub">Marcá rayones o golpes previos sobre el diagrama, sacá 4 fotos de respaldo y enviá la constancia por WhatsApp antes de tocar el vehículo.</p>
+          <div id="progress-steps-bar" class="telemetry-steps" aria-label="Progreso de recepción">
+            <span class="tel-step" data-tel-step="map"><i class="tel-led"></i>1. Mapa</span>
+            <span class="tel-step" data-tel-step="photos"><i class="tel-led"></i>2. Fotos</span>
+            <span class="tel-step" data-tel-step="data"><i class="tel-led"></i>3. Datos</span>
+            <span class="tel-step" data-tel-step="sig"><i class="tel-led"></i>4. Firma</span>
+          </div>
         </div>
         <div class="acta-code-box">
           <span>CONTROL ACTUAL</span>
@@ -111,7 +137,18 @@
               </div>
               <div class="field">
                 <label class="field-label" for="inp-fuel">Combustible: <strong id="fuel-pct-badge" class="mono">50%</strong></label>
-                <input id="inp-fuel" type="range" min="0" max="100" step="5" value="50" style="width:100%;margin-top:10px;accent-color:var(--brand-color);" />
+                <div class="fuel-instrument">
+                  <svg id="fuel-gauge-svg" viewBox="0 0 110 56" class="fuel-gauge-svg" aria-hidden="true">
+                    <path class="fuel-track" d="M 12 48 A 43 43 0 0 1 98 48" />
+                    <path id="fuel-gauge-arc" class="fuel-fill" stroke-dasharray="135.1" stroke-dashoffset="67.5" d="M 12 48 A 43 43 0 0 1 98 48" />
+                    <text x="12" y="54" font-size="8" font-family="IBM Plex Mono, monospace" fill="currentColor" opacity="0.55">E</text>
+                    <text x="93" y="54" font-size="8" font-family="IBM Plex Mono, monospace" fill="currentColor" opacity="0.55">F</text>
+                  </svg>
+                  <div style="flex:1;min-width:0;">
+                    <input id="inp-fuel" type="range" min="0" max="100" step="5" value="50" style="width:100%;accent-color:var(--brand-color);" />
+                    <div class="fuel-scale mono"><span>0%</span><span>1/2</span><span>100%</span></div>
+                  </div>
+                </div>
               </div>
               <div class="field">
                 <label class="field-label" for="inp-client-name">Nombre del Cliente / Titular</label>
@@ -242,6 +279,7 @@
   <div id="app-toast" class="toast is-hidden"></div>
 
   <script src="./vendor/jspdf.umd.min.js"></script>
+  <script src="./js/sound_fx.js"></script>
   <script src="./js/vehicle_data.js"></script>
   <script src="./js/pdf_acta.js"></script>
   <script src="./js/app.js"></script>
