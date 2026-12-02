@@ -36,7 +36,6 @@
 
       <div class="topbar-actions">
         <button type="button" id="btn-theme-toggle" class="btn btn-sm btn-ghost">☾ Modo Taller</button>
-        <button type="button" id="btn-open-auth" class="btn btn-sm btn-ghost">Cuenta</button>
         <button type="button" id="btn-open-owner" class="btn btn-sm btn-dark">Panel Patio (PIN 1234)</button>
       </div>
     </div>
@@ -79,7 +78,7 @@
           <div class="bento-card">
             <div class="card-head">
               <h3 class="card-title">2. Fotos de Respaldo (4 Ángulos)</h3>
-              <button type="button" id="btn-load-demo-photos" class="btn btn-sm btn-ghost">Cargar 4 Fotos Demo</button>
+              <button type="button" id="btn-load-demo-photos" class="btn btn-sm btn-ghost">Probar fotos ejemplo</button>
             </div>
             <div id="photos-grid-4" class="photos-grid-4"></div>
           </div>
@@ -237,21 +236,6 @@
         <button type="button" id="btn-save-acta" class="btn btn-primary">Guardar Acta + Descargar PDF</button>
         <a id="btn-wa-acta" href="https://wa.me/" target="_blank" rel="noopener" class="btn btn-wa">Enviar Acta por WhatsApp</a>
       </div>
-    </div>
-  </div>
-
-  <!-- Local Account Modal -->
-  <div id="auth-modal" class="modal-backdrop is-hidden">
-    <div class="modal-card">
-      <div class="card-head" style="margin-bottom:12px;">
-        <h3 class="card-title">Cuenta Local del Taller</h3>
-        <button type="button" id="btn-close-auth" class="btn btn-sm btn-ghost">✕</button>
-      </div>
-      <p style="font-size:13px;color:var(--ink-secondary);margin-top:0;">Tus actas y marca quedan guardadas en este dispositivo sin depender de internet.</p>
-      <form id="auth-demo-form" style="display:flex;flex-direction:column;gap:10px;">
-        <input id="auth-email" class="input" type="email" placeholder="tu@taller.com" />
-        <button type="submit" class="btn btn-dark">Activar Sesión Local</button>
-      </form>
     </div>
   </div>
 

@@ -631,23 +631,6 @@
       };
       rd.readAsDataURL(f);
     });
-
-    // Local demo account modal
-    $('btn-open-auth').addEventListener('click', function () {
-      $('auth-modal').classList.remove('is-hidden');
-    });
-    $('btn-close-auth').addEventListener('click', function () {
-      $('auth-modal').classList.add('is-hidden');
-    });
-    $('auth-demo-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var mail = $('auth-email').value.trim() || 'taller@demo.com';
-      try {
-        global.localStorage.setItem(AUTH_KEY, JSON.stringify({ email: mail }));
-      } catch (err) {}
-      $('auth-modal').classList.add('is-hidden');
-      showToast('Sesión local guardada para ' + mail);
-    });
   }
 
   function init() {
