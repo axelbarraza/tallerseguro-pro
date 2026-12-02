@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TallerSeguro Pro — Actas Digitales de Recepción Vehicular</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <div class="brand-logo-box">
+          <img id="header-logo-img" alt="Logo del taller" class="is-hidden" />
+          <svg id="header-logo-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M5 17H3a1 1 0 0 1-1-1v-4l3-5h12l3 5v4a1 1 0 0 1-1 1h-2" />
+            <circle cx="7" cy="17" r="2" />
+            <circle cx="17" cy="17" r="2" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-name" id="header-brand-name">Mecánica &amp; Detailing Integral</h1>
+          <div class="brand-meta">
+            <span id="header-brand-city">Rosario</span>
+            <span>·</span>
+            <span class="pill-badge" id="header-brand-cur">ARS</span>
+            <span class="pill-badge success" id="lbl-deposit-badge">Seña / Orden segura</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-theme-toggle" class="btn btn-sm btn-ghost">☾ Modo Taller</button>
+        <button type="button" id="btn-open-auth" class="btn btn-sm btn-ghost">Cuenta</button>
+        <button type="button" id="btn-open-owner" class="btn btn-sm btn-dark">Panel Patio (PIN 1234)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ================================================================
+         1. VISTA RECEPCIÓN VEHICULAR EN 30 SEGUNDOS
+         ================================================================ -->
+    <section id="reception-view">
+      <div class="hero-strip">
+        <div>
+          <div class="hero-kicker" id="hero-city-kicker">RECEPCIÓN DIGITAL SIN PAPEL</div>
+          <h2 class="hero-title">Acta Legal de Ingreso Vehicular con Firma Táctil y PDF</h2>
+          <p class="hero-sub">Marcá rayones o golpes previos sobre el diagrama, sacá 4 fotos de respaldo y enviá la constancia por WhatsApp antes de tocar el vehículo.</p>
+        </div>
+        <div class="acta-code-box">
+          <span>CONTROL ACTUAL</span>
+          <strong id="acta-code-display">TS-1042</strong>
+        </div>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Columna Izquierda: Mapa Interactivo + Fotos 4 Ángulos -->
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <div class="bento-card">
+            <div class="card-head">
+              <h3 class="card-title">1. Mapa de Daños Preexistentes</h3>
+              <button type="button" id="btn-clear-pins" class="btn btn-sm btn-ghost">Limpiar marcas</button>
+            </div>
+
+            <div class="pill-row" id="veh-type-pills"></div>
+            <div class="pill-row" id="dmg-type-pills"></div>
+
+            <div id="blueprint-stage" class="blueprint-stage" title="Tocá para marcar daño preexistente"></div>
+
+            <div id="damage-list" class="damage-list"></div>
+          </div>
+
+          <div class="bento-card">
+            <div class="card-head">
+              <h3 class="card-title">2. Fotos de Respaldo (4 Ángulos)</h3>
+              <button type="button" id="btn-load-demo-photos" class="btn btn-sm btn-ghost">Cargar 4 Fotos Demo</button>
+            </div>
+            <div id="photos-grid-4" class="photos-grid-4"></div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Datos Vehículo, Inventario, Presupuesto y Firma -->
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+          <div class="bento-card">
+            <div class="card-head">
+              <h3 class="card-title">3. Vehículo, Titular y Pertenencias</h3>
+              <span class="step-tag">Paso rápido</span>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label" id="lbl-patente" for="inp-patente">Patente / Dominio *</label>
+                <input id="inp-patente" class="input mono" type="text" placeholder="Ej: AF 482 KJ" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="inp-modelo">Marca / Modelo / Color</label>
+                <input id="inp-modelo" class="input" type="text" placeholder="Ej: VW Amarok Gris" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="inp-km">Kilometraje actual</label>
+                <div class="stepper-row">
+                  <button type="button" id="btn-km-minus" class="stepper-btn">−</button>
+                  <input id="inp-km" class="input mono" type="number" value="64000" min="0" />
+                  <button type="button" id="btn-km-plus" class="stepper-btn">+</button>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="inp-fuel">Combustible: <strong id="fuel-pct-badge" class="mono">50%</strong></label>
+                <input id="inp-fuel" type="range" min="0" max="100" step="5" value="50" style="width:100%;margin-top:10px;accent-color:var(--brand-color);" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="inp-client-name">Nombre del Cliente / Titular</label>
+                <input id="inp-client-name" class="input" type="text" placeholder="Ej: Martín González" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="inp-client-wa">WhatsApp del Cliente</label>
+                <input id="inp-client-wa" class="input mono" type="tel" placeholder="Ej: 5493415551234" />
+              </div>
+            </div>
+
+            <div class="field-label" style="margin-top:4px;">Pertenencias declaradas al ingreso</div>
+            <div id="belongings-checks" class="checks-grid"></div>
+          </div>
+
+          <div class="bento-card">
+            <div class="card-head">
+              <h3 class="card-title">4. Trabajo Solicitado y Firma de Conformidad</h3>
+              <span class="step-tag">Respaldo Legal</span>
+            </div>
+
+            <div id="work-presets-pills" class="pill-row"></div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label" for="inp-work-desc">Trabajo / Servicio</label>
+                <input id="inp-work-desc" class="input" type="text" placeholder="Ej: Service completo + frenos" />
+              </div>
+              <div class="field">
+                <label class="field-label" id="lbl-work-price" for="inp-work-price">Presupuesto estimado (ARS · opcional)</label>
+                <input id="inp-work-price" class="input mono" type="number" min="0" placeholder="Ej: 85000" />
+              </div>
+            </div>
+
+            <div class="card-head">
+              <span class="field-label">Firma táctil del cliente (dedo o mouse)</span>
+              <button type="button" id="btn-clear-sig" class="btn btn-sm btn-ghost">Borrar firma</button>
+            </div>
+            <div class="sig-wrap">
+              <canvas id="sig-canvas" width="520" height="140"></canvas>
+              <span class="sig-hint">Firmar acá ✍</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         2. PANEL PATIO & CONFIGURACIÓN DEL TALLER (PIN 1234)
+         ================================================================ -->
+    <section id="owner-panel" class="is-hidden">
+      <div class="hero-strip">
+        <div>
+          <div class="hero-kicker">PANEL PRIVADO DEL TALLER</div>
+          <h2 class="hero-title">Control de Patio, Actas Guardadas y Marca Propia</h2>
+        </div>
+        <button type="button" id="btn-back-reception" class="btn btn-ghost">← Volver a Recepción</button>
+      </div>
+
+      <div id="owner-pin-gate" class="bento-card" style="max-width:420px;margin:20px auto;text-align:center;">
+        <h3 class="card-title">Acceso del Taller</h3>
+        <p style="font-size:13px;color:var(--ink-secondary);margin:0;">Ingresá el PIN del propietario para ver las actas del patio o editar tu marca.</p>
+        <form id="owner-pin-form" style="display:flex;gap:8px;">
+          <input type="password" name="pin" class="input mono" placeholder="PIN (Demo: 1234)" inputmode="numeric" />
+          <button type="submit" class="btn btn-primary">Entrar</button>
+        </form>
+        <p id="owner-pin-error" class="pin-error is-hidden">PIN incorrecto. Probá con 1234.</p>
+      </div>
+
+      <div id="owner-workspace" class="is-hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="pill-row">
+          <button type="button" class="seg-pill is-active" data-owner-tab-btn="patio">1. Patio en Vivo</button>
+          <button type="button" class="seg-pill" data-owner-tab-btn="brand">2. Marca, Moneda y Cláusula Legal</button>
+        </div>
+
+        <div id="owner-tab-patio" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="kpi-grid-3">
+            <div class="kpi-card"><span>Ingresados</span><strong id="kpi-patio-in">0</strong></div>
+            <div class="kpi-card"><span>En Proceso</span><strong id="kpi-patio-proc">0</strong></div>
+            <div class="kpi-card"><span>Listos para Retirar</span><strong id="kpi-patio-done" style="color:var(--success);">0</strong></div>
+          </div>
+          <input id="patio-search" class="input" type="search" placeholder="Buscar por patente, cliente o código TS-..." />
+          <div id="patio-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+
+        <div id="owner-tab-brand" class="bento-card is-hidden">
+          <h3 class="card-title">Identidad y Parámetros del Taller</h3>
+          <form id="brand-settings-form" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="form-grid-2">
+              <div class="field"><label class="field-label" for="cfg-biz-name">Nombre del Taller</label><input id="cfg-biz-name" class="input" /></div>
+              <div class="field"><label class="field-label" for="cfg-city">Ciudad</label><input id="cfg-city" class="input" /></div>
+              <div class="field"><label class="field-label" for="cfg-wa">WhatsApp del Taller</label><input id="cfg-wa" class="input mono" /></div>
+              <div class="field">
+                <label class="field-label" for="cfg-cur">Moneda y Vocabulario</label>
+                <select id="cfg-cur" class="select">
+                  <option value="ARS">Argentina (ARS · Seña / Dominio)</option>
+                  <option value="CLP">Chile (CLP · Abono / Patente)</option>
+                  <option value="USD">Exterior (USD)</option>
+                </select>
+              </div>
+              <div class="field"><label class="field-label" for="cfg-color">Color de Marca</label><input id="cfg-color" type="color" class="input" style="height:44px;padding:4px;" /></div>
+              <div class="field"><label class="field-label" for="cfg-logo-file">Subir Logo del Taller</label><input id="cfg-logo-file" type="file" accept="image/*" class="input" /></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="cfg-legal">Cláusula legal impresa en PDF</label>
+              <textarea id="cfg-legal" class="textarea" rows="2"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Thumb-Zone Bottom Bar -->
+  <div id="thumb-dock" class="thumb-dock">
+    <div class="thumb-dock-inner">
+      <div style="font-size:12.5px;color:var(--ink-secondary);font-weight:700;">
+        Respaldo legal offline + WhatsApp · Pago único vitalicio
+      </div>
+      <div class="thumb-dock-actions">
+        <button type="button" id="btn-save-acta" class="btn btn-primary">Guardar Acta + Descargar PDF</button>
+        <a id="btn-wa-acta" href="https://wa.me/" target="_blank" rel="noopener" class="btn btn-wa">Enviar Acta por WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Account Modal -->
+  <div id="auth-modal" class="modal-backdrop is-hidden">
+    <div class="modal-card">
+      <div class="card-head" style="margin-bottom:12px;">
+        <h3 class="card-title">Cuenta Local del Taller</h3>
+        <button type="button" id="btn-close-auth" class="btn btn-sm btn-ghost">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--ink-secondary);margin-top:0;">Tus actas y marca quedan guardadas en este dispositivo sin depender de internet.</p>
+      <form id="auth-demo-form" style="display:flex;flex-direction:column;gap:10px;">
+        <input id="auth-email" class="input" type="email" placeholder="tu@taller.com" />
+        <button type="submit" class="btn btn-dark">Activar Sesión Local</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-toast" class="toast is-hidden"></div>
+
+  <script src="./vendor/jspdf.umd.min.js"></script>
+  <script src="./js/vehicle_data.js"></script>
+  <script src="./js/pdf_acta.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
