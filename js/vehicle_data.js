@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TallerSeguro Pro — 7-Model Fleet, Anatomical Zones, Taxonomy & Localization
+   TallerSeguro Pro — 4-Category Fleet, Belongings, Presets & Localization
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -23,28 +23,20 @@
 
   TS.VEHICLE_TYPES = [
     {
-      id: 'hatchback',
-      label: 'Hatchback',
-      img: './assets/vehicles/hatchback_top.jpg',
-      category: 'auto',
-      specTag: 'HATCHBACK · 208 / GOLF / ONIX',
-      presets: ['Peugeot 208', 'VW Golf / Polo', 'Chevrolet Onix', 'Toyota Yaris'],
-    },
-    {
-      id: 'sedan',
-      label: 'Sedán',
+      id: 'auto',
+      label: 'Auto',
       img: './assets/vehicles/sedan_top.jpg',
       category: 'auto',
-      specTag: 'SEDÁN · COROLLA / CRONOS / VENTO',
-      presets: ['Toyota Corolla', 'Fiat Cronos', 'VW Vento / Virtus', 'Honda Civic'],
+      specTag: 'AUTO · CRONOS / COROLLA / 208 / ONIX',
+      presets: ['Fiat Cronos', 'Toyota Corolla', 'Peugeot 208', 'Chevrolet Onix', 'VW Polo / Vento'],
     },
     {
-      id: 'suv',
-      label: 'SUV',
+      id: 'camioneta',
+      label: 'Camioneta',
       img: './assets/vehicles/suv_top.jpg',
-      category: 'auto',
-      specTag: 'SUV · TRACKER / COMPASS / TAOS',
-      presets: ['Chevrolet Tracker', 'Jeep Compass', 'VW Taos / T-Cross', 'Toyota Corolla Cross'],
+      category: 'suv',
+      specTag: 'CAMIONETA / SUV · SW4 / COMPASS / KANGOO',
+      presets: ['Toyota Corolla Cross / SW4', 'Jeep Compass', 'VW Taos / T-Cross', 'Renault Kangoo / Partner'],
     },
     {
       id: 'pickup',
@@ -55,30 +47,27 @@
       presets: ['Toyota Hilux', 'VW Amarok', 'Ford Ranger', 'Fiat Toro'],
     },
     {
-      id: 'furgon',
-      label: 'Furgón',
-      img: './assets/vehicles/furgon_top.jpg',
-      category: 'van',
-      specTag: 'UTILITARIO · KANGOO / PARTNER / FIORINO',
-      presets: ['Renault Kangoo', 'Peugeot Partner', 'Fiat Fiorino', 'Mercedes Sprinter'],
-    },
-    {
       id: 'moto',
-      label: 'Moto Street',
+      label: 'Moto',
       img: './assets/vehicles/moto_top.jpg',
       category: 'moto',
-      specTag: 'MOTO STREET · CB / FZ / ROUSER',
-      presets: ['Honda CB 190 / 250', 'Yamaha FZ / MT', 'Bajaj Rouser NS200', 'Benelli TNT'],
-    },
-    {
-      id: 'enduro',
-      label: 'Moto Enduro',
-      img: './assets/vehicles/enduro_top.jpg',
-      category: 'moto',
-      specTag: 'MOTO ENDURO · TORNADO / XTZ / TRAIL',
-      presets: ['Honda Tornado XR250', 'Yamaha XTZ 250', 'Honda XR 150', 'Trail / Adventure'],
+      specTag: 'MOTO · CB / FZ / TORNADO / ROUSER',
+      presets: ['Honda Tornado XR250', 'Honda CB 190 / 250', 'Yamaha FZ / XTZ', 'Bajaj Rouser NS200'],
     },
   ];
+
+  var VEHICLE_ALIASES = {
+    sedan: 'auto',
+    hatchback: 'auto',
+    suv: 'camioneta',
+    furgon: 'camioneta',
+    enduro: 'moto',
+  };
+
+  TS.normalizeVehicleId = function (vehType) {
+    var raw = String(vehType || 'auto').toLowerCase().trim();
+    return VEHICLE_ALIASES[raw] || raw;
+  };
 
   TS.DEMO_PHOTOS = [
     './assets/demo/front.jpg',
@@ -91,18 +80,33 @@
     { id: 'auxilio', label: 'Rueda de auxilio' },
     { id: 'crique', label: 'Gato / Llave cruz' },
     { id: 'matafuego', label: 'Matafuego / Botiquín' },
-    { id: 'doc', label: 'Cédula / Padrón' },
+    { id: 'doc', label: 'Cédula / Seguro' },
     { id: 'estereo', label: 'Estéreo / Pantalla' },
     { id: 'alarma', label: 'Llave + Control alarma' },
   ];
 
-  TS.WORK_PRESETS = [
-    { label: 'Service Completo + Filtros', priceARS: 85000, priceCLP: 79000 },
-    { label: 'Frenos + Rectificación Discos', priceARS: 110000, priceCLP: 95000 },
-    { label: 'Tratamiento Cerámico / Detailing', priceARS: 165000, priceCLP: 145000 },
-    { label: 'Paño Chapa y Pintura', priceARS: 180000, priceCLP: 155000 },
-    { label: 'Alineación + Balanceo', priceARS: 72000, priceCLP: 65000 },
+  TS.BELONGINGS_MOTO = [
+    { id: 'casco', label: 'Casco' },
+    { id: 'doc_moto', label: 'Cédula / Título' },
+    { id: 'llave_moto', label: 'Llave + Alarma' },
+    { id: 'baul', label: 'Baúl / Alforjas' },
+    { id: 'espejos', label: 'Espejos completos' },
+    { id: 'herramientas', label: 'Kit herramientas' },
   ];
+
+  TS.getBelongingsFor = function (vehType) {
+    return TS.normalizeVehicleId(vehType) === 'moto' ? TS.BELONGINGS_MOTO : TS.BELONGINGS;
+  };
+
+  TS.WORK_PRESETS = [
+    { label: 'Paño Chapa y Pintura', priceARS: 180000, priceCLP: 155000 },
+    { label: 'Sacabollos / Granizo', priceARS: 120000, priceCLP: 105000 },
+    { label: 'Tratamiento Cerámico / Detailing', priceARS: 165000, priceCLP: 145000 },
+    { label: 'Service Completo + Filtros', priceARS: 85000, priceCLP: 79000 },
+    { label: 'Frenos + Tren Delantero', priceARS: 110000, priceCLP: 95000 },
+  ];
+
+  TS.DELIVERY_PRESETS = ['Hoy tarde', 'Mañana', 'En 48 hs', 'A confirmar'];
 
   TS.slugify = function (v) {
     return (
@@ -129,6 +133,20 @@
     };
   };
 
+  TS.normalizeWhatsApp = function (raw, curCode) {
+    var d = String(raw || '').replace(/\D+/g, '').replace(/^0+/, '');
+    if (!d) return '';
+    if (curCode === 'CLP') {
+      if (d.length === 9 && d[0] === '9') return '56' + d;
+      if (d.length === 8) return '569' + d;
+    } else if (!curCode || curCode === 'ARS') {
+      if (d.length === 10) return '549' + d;
+      if (d.length === 11 && d.indexOf('15') === 2) return '549' + d.slice(0, 2) + d.slice(4);
+      if (d.length === 12 && d.indexOf('54') === 0 && d[2] !== '9') return '549' + d.slice(2);
+    }
+    return d;
+  };
+
   TS.formatMoney = function (val, curCode) {
     var c = TS.CURRENCY_CFG[curCode] ? curCode : 'ARS';
     var num = Math.round(Number(val) || 0);
@@ -138,10 +156,11 @@
   };
 
   TS.getVehicleMeta = function (vehType) {
+    var norm = TS.normalizeVehicleId(vehType);
     return (
       TS.VEHICLE_TYPES.find(function (v) {
-        return v.id === vehType;
-      }) || TS.VEHICLE_TYPES[1]
+        return v.id === norm;
+      }) || TS.VEHICLE_TYPES[0]
     );
   };
 
