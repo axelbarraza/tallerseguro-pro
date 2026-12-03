@@ -52,9 +52,14 @@
     };
 
     var isVisible = true;
+    var needsRender = true;
     var pinsSource = [];
     var projectCallback = null;
     var hoverCallback = null;
+
+    function markDirty() {
+      needsRender = true;
+    }
 
     function smoothstep(a, b, x) {
       var t = Math.max(0, Math.min(1, (x - a) / (b - a || 1)));
@@ -262,7 +267,7 @@
         new THREE.Vector2(radius * 0.88, halfW),
         new THREE.Vector2(rimR, halfW * 0.85),
       ];
-      var tireGeo = new THREE.LatheGeometry(profile, 32);
+      var tireGeo = new THREE.LatheGeometry(profile, 22);
       tireGeo.rotateZ(Math.PI / 2);
       wg.add(new THREE.Mesh(tireGeo, mats.rubber));
 
@@ -838,10 +843,22 @@
       var dTheta = camState.targetTheta - camState.theta;
       while (dTheta > Math.PI) dTheta -= Math.PI * 2;
       while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+      var dPhi = camState.targetPhi - camState.phi;
+      var dRad = camState.targetRadius - camState.radius;
+      var moving = Math.abs(dTheta) > 0.001 || Math.abs(dPhi) > 0.001 || Math.abs(dRad) > 0.004;
 
-      camState.theta += dTheta * 0.16;
-      camState.phi += (camState.targetPhi - camState.phi) * 0.16;
-      camState.radius += (camState.targetRadius - camState.radius) * 0.16;
+      if (!needsRender && !moving) return;
+      needsRender = false;
+
+      if (moving) {
+        camState.theta += dTheta * 0.22;
+        camState.phi += dPhi * 0.22;
+        camState.radius += dRad * 0.22;
+      } else {
+        camState.theta = camState.targetTheta;
+        camState.phi = camState.targetPhi;
+        camState.radius = camState.targetRadius;
+      }
 
       updateCameraImmediate();
       renderer.render(scene, camera);
@@ -855,6 +872,7 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      markDirty();
     }
 
     function getHitAtClient(clientX, clientY) {
@@ -901,7 +919,7 @@
         return false;
       }
 
-      renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 1.5));
       if (THREE.ACESFilmicToneMapping !== undefined) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.12;
@@ -961,15 +979,18 @@
         camState.targetPhi = 1.13;
         camState.targetRadius = 7.4;
       }
+      markDirty();
     }
 
     function orbitBy(dTheta, dPhi) {
       camState.targetTheta += dTheta;
       camState.targetPhi = Math.max(0.06, Math.min(1.42, camState.targetPhi + dPhi));
+      markDirty();
     }
 
     function zoomBy(deltaFactor) {
       camState.targetRadius = Math.max(3.4, Math.min(11.0, camState.targetRadius + deltaFactor));
+      markDirty();
     }
 
     function getZoomScale() {
@@ -983,20 +1004,26 @@
     function setPaint(hex) {
       curPaint = hex || TS.PAINT_SWATCHES[0].hex;
       if (paintMat) paintMat.color.set(curPaint);
+      markDirty();
     }
 
     function setVehicle(type) {
       rebuildVehicle(type);
+      markDirty();
     }
 
     function setPins(pins) {
       pinsSource = Array.isArray(pins) ? pins : [];
       projectPins();
+      markDirty();
     }
 
     function setVisible(flag) {
       isVisible = !!flag;
-      if (isVisible) resize();
+      if (isVisible) {
+        resize();
+        markDirty();
+      }
     }
 
     function captureSnapshotDataUrl() {
