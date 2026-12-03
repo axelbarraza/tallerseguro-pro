@@ -39,7 +39,15 @@
     var drawnPhoto = false;
     if (domImg && domImg.complete && domImg.naturalWidth > 0) {
       try {
-        ctx.drawImage(domImg, 0, 0, 560, 840);
+        // Aspect-preserving contain framing inside 560x840 matching full-body viewport
+        var nw = domImg.naturalWidth;
+        var nh = domImg.naturalHeight;
+        var scale = Math.min(560 / nw, 840 / nh);
+        var dw = Math.round(nw * scale);
+        var dh = Math.round(nh * scale);
+        var dx = Math.round((560 - dw) / 2);
+        var dy = Math.round((840 - dh) / 2);
+        ctx.drawImage(domImg, dx, dy, dw, dh);
         drawnPhoto = true;
       } catch (e) {}
     }
@@ -128,11 +136,13 @@
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.2);
     var pLabel = curCfg.plateLabel.replace(' *', '');
+    var vehMeta = TS.getVehicleMeta ? TS.getVehicleMeta(acta.vehicleType) : null;
     doc.text(pLabel + ': ' + String(acta.patente || 'SIN PATENTE').toUpperCase(), 18, 53);
     doc.text('Vehiculo: ' + String(acta.modelo || 'No especificado'), 76, 53);
     doc.text('Km: ' + String(acta.km || 0) + '  |  Combustible: ' + String(acta.fuel || 50) + '%', 142, 53);
     doc.text('Titular: ' + String(acta.clientName || 'Cliente en mostrador'), 18, 62);
-    doc.text('WhatsApp Cliente: ' + String(acta.clientWa || '-'), 112, 62);
+    doc.text('Carroceria: ' + String((vehMeta && vehMeta.specTag) || acta.vehicleType || 'Sedán'), 76, 62);
+    doc.text('WA: ' + String(acta.clientWa || '-'), 156, 62);
 
     // Visual Vehicle Map + Damage List
     doc.setFont('helvetica', 'bold');

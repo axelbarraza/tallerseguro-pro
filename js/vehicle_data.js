@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TallerSeguro Pro — Vehicle Studio Assets, Damage Taxonomy, Localization & Query
+   TallerSeguro Pro — 7-Model Fleet, Anatomical Zones, Taxonomy & Localization
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -8,10 +8,9 @@
 
   TS.CURRENCY_CFG = {
     ARS: { code: 'ARS', countryTag: 'REPÚBLICA ARGENTINA', plateLabel: 'Patente / Dominio *', depositLabel: 'Seña', docLabel: 'CUIT / DNI', factor: 1 },
-    CLP: { code: 'CLP', countryTag: 'CHILE · PATENTE', depositLabel: 'Patente *', docLabel: 'RUT / Cédula', factor: 1 },
+    CLP: { code: 'CLP', countryTag: 'CHILE · PATENTE', plateLabel: 'Patente *', depositLabel: 'Abono', docLabel: 'RUT / Cédula', factor: 1 },
     USD: { code: 'USD', countryTag: 'INTERNATIONAL', plateLabel: 'Placa / Matrícula *', depositLabel: 'Seña', docLabel: 'ID / Tax', factor: 0.001 },
   };
-  // Keep CL depositLabel accurate ("Abono")
   TS.CURRENCY_CFG.CLP.plateLabel = 'Patente *';
   TS.CURRENCY_CFG.CLP.depositLabel = 'Abono';
 
@@ -23,10 +22,62 @@
   ];
 
   TS.VEHICLE_TYPES = [
-    { id: 'sedan', label: 'Sedán', img: './assets/vehicles/sedan_top.jpg' },
-    { id: 'suv', label: 'SUV', img: './assets/vehicles/suv_top.jpg' },
-    { id: 'pickup', label: 'Pick-Up', img: './assets/vehicles/pickup_top.jpg' },
-    { id: 'moto', label: 'Moto', img: './assets/vehicles/moto_top.jpg' },
+    {
+      id: 'hatchback',
+      label: 'Hatchback',
+      img: './assets/vehicles/hatchback_top.jpg',
+      category: 'auto',
+      specTag: 'HATCHBACK · 208 / GOLF / ONIX',
+      presets: ['Peugeot 208', 'VW Golf / Polo', 'Chevrolet Onix', 'Toyota Yaris'],
+    },
+    {
+      id: 'sedan',
+      label: 'Sedán',
+      img: './assets/vehicles/sedan_top.jpg',
+      category: 'auto',
+      specTag: 'SEDÁN · COROLLA / CRONOS / VENTO',
+      presets: ['Toyota Corolla', 'Fiat Cronos', 'VW Vento / Virtus', 'Honda Civic'],
+    },
+    {
+      id: 'suv',
+      label: 'SUV',
+      img: './assets/vehicles/suv_top.jpg',
+      category: 'auto',
+      specTag: 'SUV · TRACKER / COMPASS / TAOS',
+      presets: ['Chevrolet Tracker', 'Jeep Compass', 'VW Taos / T-Cross', 'Toyota Corolla Cross'],
+    },
+    {
+      id: 'pickup',
+      label: 'Pick-Up',
+      img: './assets/vehicles/pickup_top.jpg',
+      category: 'pickup',
+      specTag: 'PICK-UP 4×4 · HILUX / AMAROK / RANGER',
+      presets: ['Toyota Hilux', 'VW Amarok', 'Ford Ranger', 'Fiat Toro'],
+    },
+    {
+      id: 'furgon',
+      label: 'Furgón',
+      img: './assets/vehicles/furgon_top.jpg',
+      category: 'van',
+      specTag: 'UTILITARIO · KANGOO / PARTNER / FIORINO',
+      presets: ['Renault Kangoo', 'Peugeot Partner', 'Fiat Fiorino', 'Mercedes Sprinter'],
+    },
+    {
+      id: 'moto',
+      label: 'Moto Street',
+      img: './assets/vehicles/moto_top.jpg',
+      category: 'moto',
+      specTag: 'MOTO STREET · CB / FZ / ROUSER',
+      presets: ['Honda CB 190 / 250', 'Yamaha FZ / MT', 'Bajaj Rouser NS200', 'Benelli TNT'],
+    },
+    {
+      id: 'enduro',
+      label: 'Moto Enduro',
+      img: './assets/vehicles/enduro_top.jpg',
+      category: 'moto',
+      specTag: 'MOTO ENDURO · TORNADO / XTZ / TRAIL',
+      presets: ['Honda Tornado XR250', 'Yamaha XTZ 250', 'Honda XR 150', 'Trail / Adventure'],
+    },
   ];
 
   TS.DEMO_PHOTOS = [
@@ -90,7 +141,46 @@
     return (
       TS.VEHICLE_TYPES.find(function (v) {
         return v.id === vehType;
-      }) || TS.VEHICLE_TYPES[0]
+      }) || TS.VEHICLE_TYPES[1]
     );
+  };
+
+  TS.getDetailedZone = function (xPct, yPct, vehicleType) {
+    var x = Number(xPct) || 50;
+    var y = Number(yPct) || 50;
+    var meta = TS.getVehicleMeta(vehicleType);
+    var cat = meta.category;
+
+    if (cat === 'moto') {
+      if (y < 22) return 'Rueda Del. / Guardabarro';
+      if (y < 36) return 'Óptica / Manillar';
+      if (y < 51) return 'Tanque';
+      if (y < 70) return x < 42 ? 'Motor / Lat. Izq.' : x > 58 ? 'Motor / Lat. Der.' : 'Asiento';
+      return 'Colín / Rueda Tras.';
+    }
+
+    if (y < 20) return 'Paragolpes Del.';
+    if (y < 36) {
+      if (x < 34) return 'Guardabarro Del. Izq.';
+      if (x > 66) return 'Guardabarro Del. Der.';
+      return 'Capot';
+    }
+    if (y < 46) return x < 34 ? 'Guardabarro Del. Izq.' : x > 66 ? 'Guardabarro Del. Der.' : 'Parabrisas';
+    if (y < 60) {
+      if (x < 34) return 'Puerta Del. Izq.';
+      if (x > 66) return 'Puerta Del. Der.';
+      return 'Techo';
+    }
+    if (y < 74) {
+      if (x < 34) return 'Puerta Tras. Izq.';
+      if (x > 66) return 'Puerta Tras. Der.';
+      return cat === 'pickup' ? 'Caja de Carga' : 'Techo';
+    }
+    if (y < 86) {
+      if (x < 34) return 'Guardabarro Tras. Izq.';
+      if (x > 66) return 'Guardabarro Tras. Der.';
+      return cat === 'pickup' ? 'Caja de Carga' : 'Baúl / Portón';
+    }
+    return 'Paragolpes Tras.';
   };
 })(window);

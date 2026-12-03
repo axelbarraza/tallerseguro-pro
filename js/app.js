@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TallerSeguro Pro — One-Handed 4-Step Reception, Bottom Sheet, Live A4 & Patio
+   TallerSeguro Pro — One-Handed 4-Step Reception, Zoom/Pan Bay & Patio
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -11,6 +11,8 @@
     2: 'Siguiente: Datos →',
     3: 'Siguiente: Firma y PDF →',
   };
+  var MIN_ZOOM = 1;
+  var MAX_ZOOM = 3.5;
 
   function $(id) {
     return document.getElementById(id);
@@ -61,6 +63,9 @@
     ownerTab: 'patio',
     lightMode: false,
     vehicleType: 'sedan',
+    zoom: 1,
+    panX: 0,
+    panY: 0,
     activeDamageType: 'rayon',
     pendingTap: null,
     actaCode: randomActaCode(),
@@ -78,7 +83,7 @@
       city: 'Rosario',
       whatsapp: '5493410000000',
       currency: 'ARS',
-      brandColor: '#FF4D1A',
+      brandColor: '#FF4500',
       alias: 'tallerseguro.mp',
       lic: '',
       pin: '1234',
@@ -133,7 +138,7 @@
 
   function applyBrand() {
     var t = state.tenant;
-    var col = t.brandColor || '#FF4D1A';
+    var col = t.brandColor || '#FF4500';
     document.documentElement.style.setProperty('--accent', col);
     $('header-brand-name').textContent = t.businessName;
     $('header-brand-city').textContent = t.city;
@@ -180,11 +185,70 @@
     }
   }
 
+  /* Stage Zoom & Pan Mechanics */
+  function clampPan() {
+    var stage = $('blueprint-stage');
+    if (!stage || state.zoom <= 1.01) {
+      state.panX = 0;
+      state.panY = 0;
+      return;
+    }
+    var rect = stage.getBoundingClientRect();
+    var maxX = ((rect.width || 360) * (state.zoom - 1)) * 0.48;
+    var maxY = ((rect.height || 396) * (state.zoom - 1)) * 0.48;
+    state.panX = Math.max(-maxX, Math.min(maxX, state.panX));
+    state.panY = Math.max(-maxY, Math.min(maxY, state.panY));
+  }
+
+  function applyStageTransform() {
+    clampPan();
+    var pz = $('vehicle-panzoom');
+    if (pz) {
+      pz.style.transform =
+        'translate3d(' + state.panX.toFixed(1) + 'px, ' + state.panY.toFixed(1) + 'px, 0) scale(' + state.zoom.toFixed(3) + ')';
+    }
+    document.documentElement.style.setProperty('--stage-zoom', String(state.zoom.toFixed(3)));
+    if ($('hud-zoom-val')) $('hud-zoom-val').textContent = state.zoom.toFixed(1) + '×';
+    var stage = $('blueprint-stage');
+    if (stage) {
+      stage.style.cursor = state.zoom > 1.02 ? 'grab' : 'crosshair';
+    }
+  }
+
+  function setZoom(nextZoom) {
+    state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(nextZoom) || 1));
+    if (state.zoom <= 1.02) {
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+    }
+    applyStageTransform();
+  }
+
+  function resetZoom() {
+    state.zoom = 1;
+    state.panX = 0;
+    state.panY = 0;
+    applyStageTransform();
+  }
+
   function renderVehiclePills() {
     $('veh-type-pills').innerHTML = TS.VEHICLE_TYPES.map(function (v) {
       var active = v.id === state.vehicleType ? ' is-active' : '';
       return '<button type="button" class="veh-type-btn' + active + '" data-veh="' + v.id + '">' + escHtml(v.label) + '</button>';
     }).join('');
+  }
+
+  function renderQuickModelChips() {
+    var box = $('model-quick-chips');
+    if (!box) return;
+    var meta = TS.getVehicleMeta(state.vehicleType);
+    var presets = meta.presets || [];
+    box.innerHTML = presets
+      .map(function (name) {
+        return '<button type="button" class="model-chip-btn" data-model-chip="' + escHtml(name) + '">' + escHtml(name) + '</button>';
+      })
+      .join('');
   }
 
   function renderDamageSheetPills() {
@@ -220,6 +284,7 @@
     if (stageImg && stageImg.getAttribute('src') !== meta.img) {
       stageImg.setAttribute('src', meta.img);
     }
+    if ($('hud-veh-tag')) $('hud-veh-tag').textContent = meta.specTag || meta.label.toUpperCase();
     $('pins-layer').innerHTML = renderPinsMarkup();
 
     if ($('btn-clear-pins')) {
@@ -286,7 +351,6 @@
     return document.querySelectorAll('#belongings-checks input:checked').length;
   }
 
-  /* Wizard Navigation (1-Handed 4-Step Flow) */
   function goToStep(stepNum) {
     var nextStep = Math.max(1, Math.min(4, Number(stepNum) || 1));
     state.step = nextStep;
@@ -314,7 +378,6 @@
     }
   }
 
-  /* Bottom Sheet for Damage Placement */
   function openDamageSheet(xPct, yPct, zone) {
     state.pendingTap = { xPct: xPct, yPct: yPct, zone: zone };
     if ($('sheet-zone-label')) $('sheet-zone-label').textContent = 'Zona: ' + zone + ' — Elegí el daño';
@@ -606,10 +669,219 @@
         $('cfg-city').value = state.tenant.city;
         $('cfg-wa').value = state.tenant.whatsapp;
         $('cfg-cur').value = state.tenant.currency;
-        $('cfg-color').value = state.tenant.brandColor || '#FF4D1A';
+        $('cfg-color').value = state.tenant.brandColor || '#FF4500';
         $('cfg-legal').value = state.tenant.legalClause || '';
       }
     }
+  }
+
+  function setupStageZoomPanAndTap() {
+    var stage = $('blueprint-stage');
+    var canvasBox = $('vehicle-canvas-box');
+    if (!stage || !canvasBox) return;
+
+    function getCanvasRelCoords(clientX, clientY) {
+      var rect = canvasBox.getBoundingClientRect();
+      var xPct = Math.max(6, Math.min(94, ((clientX - rect.left) / (rect.width || 1)) * 100));
+      var yPct = Math.max(5, Math.min(95, ((clientY - rect.top) / (rect.height || 1)) * 100));
+      return { xPct: xPct, yPct: yPct };
+    }
+
+    function updateLiveZoneHint(clientX, clientY) {
+      var hint = $('hud-zone-live');
+      if (!hint) return;
+      var rect = canvasBox.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return;
+      var coords = getCanvasRelCoords(clientX, clientY);
+      var zone = TS.getDetailedZone(coords.xPct, coords.yPct, state.vehicleType);
+      hint.textContent = 'Zona: ' + zone;
+    }
+
+    // Zoom HUD Buttons
+    if ($('btn-zoom-in')) {
+      $('btn-zoom-in').addEventListener('click', function (e) {
+        e.stopPropagation();
+        sfx('tick');
+        setZoom(state.zoom + 0.5);
+      });
+    }
+    if ($('btn-zoom-out')) {
+      $('btn-zoom-out').addEventListener('click', function (e) {
+        e.stopPropagation();
+        sfx('tick');
+        setZoom(state.zoom - 0.5);
+      });
+    }
+    if ($('btn-zoom-reset')) {
+      $('btn-zoom-reset').addEventListener('click', function (e) {
+        e.stopPropagation();
+        sfx('click');
+        resetZoom();
+      });
+    }
+
+    // Wheel Zoom on Stage
+    stage.addEventListener(
+      'wheel',
+      function (e) {
+        e.preventDefault();
+        var delta = e.deltaY < 0 ? 0.35 : -0.35;
+        setZoom(state.zoom + delta);
+      },
+      { passive: false }
+    );
+
+    stage.addEventListener('dblclick', function (e) {
+      if (e.target.closest('.zoom-controls') || e.target.closest('[data-pin-idx]')) return;
+      sfx('click');
+      if (state.zoom > 1.05) resetZoom();
+      else setZoom(2.0);
+    });
+
+    // Hover Zone Telemetry
+    stage.addEventListener('mousemove', function (e) {
+      updateLiveZoneHint(e.clientX, e.clientY);
+    });
+
+    // Unified Pointer Drag-Pan vs Tap-Pin (Mouse & 1-Finger Touch)
+    var dragState = null;
+    var suppressNextClick = false;
+    var pinchState = null;
+
+    function handleTapAt(clientX, clientY, target) {
+      if (target && (target.closest('.zoom-controls') || target.closest('.stage-hud-top') || target.closest('.stage-hud-bottom'))) {
+        return;
+      }
+      var pinBtn = target && target.closest ? target.closest('[data-pin-idx]') : null;
+      if (pinBtn) {
+        sfx('click');
+        state.pins.splice(Number(pinBtn.getAttribute('data-pin-idx')), 1);
+        renderBlueprint();
+        updateWaHref();
+        return;
+      }
+      var coords = getCanvasRelCoords(clientX, clientY);
+      var zone = TS.getDetailedZone(coords.xPct, coords.yPct, state.vehicleType);
+      sfx('click');
+      openDamageSheet(coords.xPct, coords.yPct, zone);
+    }
+
+    stage.addEventListener('mousedown', function (e) {
+      if (e.button !== 0 || e.target.closest('.zoom-controls') || e.target.closest('[data-pin-idx]')) return;
+      dragState = {
+        startX: e.clientX,
+        startY: e.clientY,
+        basePanX: state.panX,
+        basePanY: state.panY,
+        moved: 0,
+      };
+    });
+
+    window.addEventListener('mousemove', function (e) {
+      if (!dragState) return;
+      var dx = e.clientX - dragState.startX;
+      var dy = e.clientY - dragState.startY;
+      dragState.moved = Math.hypot(dx, dy);
+      if (state.zoom > 1.02 && dragState.moved >= 4) {
+        state.panX = dragState.basePanX + dx;
+        state.panY = dragState.basePanY + dy;
+        applyStageTransform();
+      }
+    });
+
+    window.addEventListener('mouseup', function (e) {
+      if (!dragState) return;
+      var moved = dragState.moved;
+      var isZoomed = state.zoom > 1.02;
+      dragState = null;
+      if (moved >= 8 && isZoomed) {
+        suppressNextClick = true;
+        setTimeout(function () {
+          suppressNextClick = false;
+        }, 60);
+      }
+    });
+
+    stage.addEventListener('click', function (e) {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
+      handleTapAt(e.clientX, e.clientY, e.target);
+    });
+
+    // Mobile Touch: 2-Finger Pinch-to-Zoom & 1-Finger Pan when Zoomed
+    function touchDist(t1, t2) {
+      return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+    }
+
+    stage.addEventListener(
+      'touchstart',
+      function (e) {
+        if (e.target.closest('.zoom-controls')) return;
+        if (e.touches.length === 2) {
+          dragState = null;
+          pinchState = {
+            startDist: touchDist(e.touches[0], e.touches[1]),
+            startZoom: state.zoom,
+          };
+        } else if (e.touches.length === 1) {
+          pinchState = null;
+          var t = e.touches[0];
+          updateLiveZoneHint(t.clientX, t.clientY);
+          dragState = {
+            startX: t.clientX,
+            startY: t.clientY,
+            basePanX: state.panX,
+            basePanY: state.panY,
+            moved: 0,
+          };
+        }
+      },
+      { passive: true }
+    );
+
+    stage.addEventListener(
+      'touchmove',
+      function (e) {
+        if (e.touches.length === 2 && pinchState) {
+          e.preventDefault();
+          var d = touchDist(e.touches[0], e.touches[1]);
+          if (pinchState.startDist > 10) {
+            setZoom(pinchState.startZoom * (d / pinchState.startDist));
+          }
+          return;
+        }
+        if (e.touches.length === 1 && dragState) {
+          var t = e.touches[0];
+          var dx = t.clientX - dragState.startX;
+          var dy = t.clientY - dragState.startY;
+          dragState.moved = Math.hypot(dx, dy);
+          if (state.zoom > 1.02 && dragState.moved >= 5) {
+            e.preventDefault();
+            state.panX = dragState.basePanX + dx;
+            state.panY = dragState.basePanY + dy;
+            applyStageTransform();
+          }
+        }
+      },
+      { passive: false }
+    );
+
+    stage.addEventListener('touchend', function (e) {
+      if (e.touches.length < 2) pinchState = null;
+      if (e.touches.length === 0 && dragState) {
+        var moved = dragState.moved;
+        var isZoomed = state.zoom > 1.02;
+        dragState = null;
+        if (moved >= 8 && isZoomed) {
+          suppressNextClick = true;
+          setTimeout(function () {
+            suppressNextClick = false;
+          }, 120);
+        }
+      }
+    });
   }
 
   function bindEvents() {
@@ -650,33 +922,30 @@
       });
     }
 
-    /* Vehicle Selector */
+    /* 7-Model Vehicle Selector */
     $('veh-type-pills').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-veh]');
       if (!btn) return;
       sfx('click');
       state.vehicleType = btn.getAttribute('data-veh');
+      resetZoom();
       renderVehiclePills();
+      renderQuickModelChips();
       renderBlueprint();
     });
 
-    /* Tap Vehicle -> Bottom Sheet -> Drop Pin */
-    $('blueprint-stage').addEventListener('click', function (e) {
-      var pinBtn = e.target.closest('[data-pin-idx]');
-      if (pinBtn) {
-        sfx('click');
-        state.pins.splice(Number(pinBtn.getAttribute('data-pin-idx')), 1);
-        renderBlueprint();
+    /* Quick Model Chips in Step 3 */
+    if ($('model-quick-chips')) {
+      $('model-quick-chips').addEventListener('click', function (e) {
+        var chip = e.target.closest('[data-model-chip]');
+        if (!chip) return;
+        sfx('tick');
+        $('inp-modelo').value = chip.getAttribute('data-model-chip');
         updateWaHref();
-        return;
-      }
-      var rect = $('blueprint-stage').getBoundingClientRect();
-      var xPct = Math.max(8, Math.min(92, ((e.clientX - rect.left) / (rect.width || 1)) * 100));
-      var yPct = Math.max(6, Math.min(94, ((e.clientY - rect.top) / (rect.height || 1)) * 100));
-      var zone = yPct < 33 ? 'Frente' : yPct > 67 ? 'Atrás' : xPct < 50 ? 'Lat. Izq' : 'Lat. Der';
-      sfx('click');
-      openDamageSheet(xPct, yPct, zone);
-    });
+      });
+    }
+
+    setupStageZoomPanAndTap();
 
     $('dmg-type-pills').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-dmg]');
@@ -858,7 +1127,7 @@
       state.tenant.city = $('cfg-city').value.trim() || state.tenant.city;
       state.tenant.whatsapp = $('cfg-wa').value.replace(/\D+/g, '') || state.tenant.whatsapp;
       state.tenant.currency = $('cfg-cur').value || 'ARS';
-      state.tenant.brandColor = $('cfg-color').value || '#FF4D1A';
+      state.tenant.brandColor = $('cfg-color').value || '#FF4500';
       state.tenant.legalClause = $('cfg-legal').value.trim() || state.tenant.legalClause;
       saveTenant();
       applyBrand();
@@ -894,10 +1163,12 @@
     }
     updateSoundButtonLabel();
     renderVehiclePills();
+    renderQuickModelChips();
     renderDamageSheetPills();
     renderBlueprint();
     renderPhotosGrid();
     renderChecklistAndPresets();
+    applyStageTransform();
     setupSignaturePad();
     bindEvents();
     updateFuelGauge($('inp-fuel') ? $('inp-fuel').value : 50);
