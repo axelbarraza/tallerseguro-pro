@@ -498,8 +498,8 @@ body.theme-light .step-num { background: rgba(0, 0, 0, 0.08); }
   z-index: 4;
   white-space: nowrap;
 }
-.orient-top { top: 4px; }
-.orient-bottom { bottom: 4px; }
+.orient-top { top: 24px; }
+.orient-bottom { bottom: 20px; }
 
 .pins-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .damage-pin {
