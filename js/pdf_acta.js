@@ -1,635 +1,566 @@
 /* ==========================================================================
-   TallerSeguro Pro — Generador A4 Legal Ejecutivo (Multi-Vista Fotográfica)
+   FichaTaller — Orden de Trabajo y Recepción A4 (100% Vectorial + Descarga Segura)
+   Cero fondos negros pesados, cero errores file:// CORS, lista para imprimir
    ========================================================================== */
 (function (global) {
   'use strict';
 
-  var TS = (global.TS = global.TS || {});
+  var FT = (global.FT = global.FT || {});
 
-  // Pre-cache every vehicle x angle studio photo so Patio re-downloads never depend on active DOM!
-  var preloadedViewImgs = {};
-  (TS.VEHICLE_TYPES || []).forEach(function (v) {
-    var views = v.views || { top: v.img };
-    Object.keys(views).forEach(function (vw) {
-      try {
-        var im = new Image();
-        im.src = views[vw];
-        preloadedViewImgs[v.id + '_' + vw] = im;
-      } catch (e) {}
-    });
-  });
-
-  function imageElToDataUrl(imgEl, maxW, maxH) {
-    try {
-      if (!imgEl || !imgEl.complete || !imgEl.naturalWidth) return '';
-      var c = document.createElement('canvas');
-      c.width = maxW || imgEl.naturalWidth;
-      c.height = maxH || imgEl.naturalHeight;
-      c.getContext('2d').drawImage(imgEl, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.88);
-    } catch (e) {
-      return '';
-    }
-  }
-
-  function resolveUrlToDataUrl(url) {
-    try {
-      var imgs = document.querySelectorAll('#photos-grid-4 img');
-      for (var i = 0; i < imgs.length; i++) {
-        if (imgs[i].getAttribute('src') === url) {
-          var d = imageElToDataUrl(imgs[i], 640, 480);
-          if (d) return d;
-        }
-      }
-    } catch (e) {}
-    return '';
-  }
-
-  function cleanPdfText(str, maxLen) {
+  function cleanText(str, maxLen) {
     var txt = String(str || '')
       .replace(/[—–]/g, '-')
-      .replace(/[•·]/g, '·');
+      .replace(/[•·]/g, '·')
+      .trim();
     if (maxLen && txt.length > maxLen) {
       return txt.slice(0, maxLen - 1) + '…';
     }
     return txt;
   }
 
-  function buildVerificationId(acta) {
-    var seed = String(acta.code || 'TS') + '|' + String(acta.patente || '') + '|' + String(acta.km || 0);
-    var hash = 2166136261;
-    for (var i = 0; i < seed.length; i++) {
-      hash ^= seed.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    var hex = (hash >>> 0).toString(16).toUpperCase();
-    while (hex.length < 8) hex = '0' + hex;
-    return 'TS-V5-' + hex;
-  }
-
   function hexToRgb(hex) {
-    var clean = String(hex || '#8CE000').replace('#', '');
+    var clean = String(hex || '#1D4ED8').replace('#', '');
     if (clean.length === 3) {
       clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
     }
     var n = parseInt(clean, 16);
-    if (isNaN(n)) return [140, 224, 0];
+    if (isNaN(n)) return [29, 78, 216];
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
-  // Darken vivid highlighter shades (like #8CE000) for crisp legibility on white A4 paper
-  function toPrintInk(rgb) {
-    var lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-    if (lum > 0.55) {
-      return [Math.round(rgb[0] * 0.42), Math.round(rgb[1] * 0.52), Math.round(rgb[2] * 0.42)];
-    }
-    return rgb;
-  }
+  // Dibuja un esquema técnico limpio en líneas sobre papel blanco (sin fotos oscuras ni canvas contaminado)
+  function drawTechnicalVehicleDiagram(doc, x, y, w, h, vehType, pins) {
+    var vType = FT.normalizeVehicleId ? FT.normalizeVehicleId(vehType) : 'auto';
 
-  function renderDiagramPng(acta, viewId) {
-    var vNorm = TS.normalizeViewId ? TS.normalizeViewId(viewId || 'top') : 'top';
-    var isTop = vNorm === 'top';
-    var cw = isTop ? 560 : 640;
-    var ch = isTop ? 840 : 480;
-
-    var c = document.createElement('canvas');
-    c.width = cw;
-    c.height = ch;
-    var ctx = c.getContext('2d');
-
-    ctx.fillStyle = '#080A0D';
-    ctx.fillRect(0, 0, cw, ch);
-
-    var normType = TS.normalizeVehicleId ? TS.normalizeVehicleId(acta.vehicleType) : 'auto';
-    var cachedImg = preloadedViewImgs[normType + '_' + vNorm] || preloadedViewImgs[normType + '_top'];
-    var domImg = document.getElementById('vehicle-stage-img');
-    var srcImg =
-      cachedImg && cachedImg.complete && cachedImg.naturalWidth > 0
-        ? cachedImg
-        : domImg && domImg.complete && domImg.naturalWidth > 0
-        ? domImg
-        : null;
-
-    var drawnPhoto = false;
-    if (srcImg) {
-      try {
-        var nw = srcImg.naturalWidth;
-        var nh = srcImg.naturalHeight;
-        var scale = Math.min(cw / nw, ch / nh);
-        var dw = Math.round(nw * scale);
-        var dh = Math.round(nh * scale);
-        var dx = Math.round((cw - dw) / 2);
-        var dy = Math.round((ch - dh) / 2);
-        ctx.drawImage(srcImg, dx, dy, dw, dh);
-        drawnPhoto = true;
-      } catch (e) {}
-    }
-
-    if (!drawnPhoto) {
-      ctx.fillStyle = '#1E242E';
-      ctx.fillRect(80, 80, cw - 160, ch - 160);
-    }
-
-    ctx.fillStyle = 'rgba(255,255,255,0.72)';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.textAlign = 'center';
-    var viewLabel = TS.getViewLabel ? TS.getViewLabel(vNorm).toUpperCase() : 'ARRIBA';
-    ctx.fillText('VISTA: ' + viewLabel, cw / 2, 26);
-
-    var pins = acta.pins || [];
-    for (var i = 0; i < pins.length; i++) {
-      var pin = pins[i];
-      var pinView = TS.normalizeViewId ? TS.normalizeViewId(pin.view) : 'top';
-      if (pinView !== vNorm) continue;
-      var px = (pin.xPct / 100) * cw;
-      var py = (pin.yPct / 100) * ch;
-      var dt =
-        TS.DAMAGE_TYPES.find(function (d) {
-          return d.id === pin.type;
-        }) || TS.DAMAGE_TYPES[0];
-      ctx.fillStyle = dt.color;
-      ctx.beginPath();
-      ctx.arc(px, py, 19, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.stroke();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(i + 1), px, py);
-    }
-
-    return c.toDataURL('image/jpeg', 0.9);
-  }
-
-  function drawExecutiveFooter(doc, tenant, acta, pageNum, totalPages) {
-    doc.setDrawColor(210, 214, 222);
+    // Marco técnico blanco limpio
+    doc.setFillColor(250, 251, 253);
+    doc.setDrawColor(203, 213, 225);
     doc.setLineWidth(0.3);
-    doc.line(14, 281, 196, 281);
+    doc.roundedRect(x, y, w, h, 1.5, 1.5, 'FD');
+
+    // Título interno
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text('CROQUIS TÉCNICO DE CARROCERÍA (' + vType.toUpperCase() + ')', x + w / 2, y + 4.8, { align: 'center' });
+
+    // Dividimos en 2 cuadrantes limpios: Vista Lateral (arriba) y Vista Superior / Frente-Atrás (abajo)
+    var midY = y + h * 0.52;
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.25);
+    doc.line(x + 4, midY, x + w - 4, midY);
+
+    // 1. DIBUJO TÉCNICO LATERAL (Arriba)
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.6);
-    doc.setTextColor(100, 110, 125);
+    doc.setFontSize(5.8);
+    doc.setTextColor(120, 130, 145);
+    doc.text('LATERAL / COSTADO', x + 4, y + 9.2);
+
+    doc.setDrawColor(71, 85, 105);
+    doc.setFillColor(255, 255, 255);
+    doc.setLineWidth(0.45);
+
+    var sx = x + 10;
+    var sy = y + 13;
+    var sw = w - 20;
+
+    if (vType === 'moto') {
+      // Silueta técnica limpia de Moto lateral
+      doc.circle(sx + sw * 0.2, sy + 16, 5.2, 'FD');
+      doc.circle(sx + sw * 0.8, sy + 16, 5.2, 'FD');
+      doc.circle(sx + sw * 0.2, sy + 16, 2.2, 'D');
+      doc.circle(sx + sw * 0.8, sy + 16, 2.2, 'D');
+      doc.line(sx + sw * 0.2, sy + 16, sx + sw * 0.34, sy + 4);
+      doc.line(sx + sw * 0.3, sy + 4, sx + sw * 0.42, sy + 4);
+      doc.roundedRect(sx + sw * 0.34, sy + 7, sw * 0.24, 5.5, 2, 2, 'FD');
+      doc.line(sx + sw * 0.58, sy + 10, sx + sw * 0.82, sy + 8);
+      doc.line(sx + sw * 0.42, sy + 12.5, sx + sw * 0.8, sy + 16);
+    } else if (vType === 'pickup') {
+      // Silueta técnica Doble Cabina Pick-Up
+      doc.roundedRect(sx, sy + 8, sw, 8.5, 1.8, 1.8, 'FD');
+      doc.roundedRect(sx + sw * 0.22, sy + 2, sw * 0.38, 7.5, 1.8, 1.8, 'FD');
+      doc.line(sx + sw * 0.41, sy + 2, sx + sw * 0.41, sy + 16.5);
+      doc.line(sx + sw * 0.60, sy + 8, sx + sw * 0.60, sy + 16.5);
+      doc.setFillColor(241, 245, 249);
+      doc.circle(sx + sw * 0.2, sy + 16.5, 4.4, 'FD');
+      doc.circle(sx + sw * 0.78, sy + 16.5, 4.4, 'FD');
+    } else if (vType === 'camioneta') {
+      // Silueta técnica SUV / Camioneta
+      doc.roundedRect(sx, sy + 8, sw, 8.5, 2, 2, 'FD');
+      doc.roundedRect(sx + sw * 0.2, sy + 1.8, sw * 0.68, 7.8, 2.2, 2.2, 'FD');
+      doc.line(sx + sw * 0.46, sy + 2, sx + sw * 0.46, sy + 16.5);
+      doc.line(sx + sw * 0.68, sy + 2, sx + sw * 0.68, sy + 16.5);
+      doc.setFillColor(241, 245, 249);
+      doc.circle(sx + sw * 0.2, sy + 16.5, 4.4, 'FD');
+      doc.circle(sx + sw * 0.78, sy + 16.5, 4.4, 'FD');
+    } else {
+      // Silueta técnica Sedán / Auto
+      doc.roundedRect(sx, sy + 8.5, sw, 7.5, 2.2, 2.2, 'FD');
+      doc.roundedRect(sx + sw * 0.22, sy + 2.5, sw * 0.54, 7.2, 2.8, 2.8, 'FD');
+      doc.line(sx + sw * 0.49, sy + 2.6, sx + sw * 0.49, sy + 16);
+      doc.setFillColor(241, 245, 249);
+      doc.circle(sx + sw * 0.2, sy + 16, 4.1, 'FD');
+      doc.circle(sx + sw * 0.78, sy + 16, 4.1, 'FD');
+    }
+
+    // 2. DIBUJO TÉCNICO PLANTA SUPERIOR (Abajo: Frente <- -> Atrás)
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.8);
+    doc.setTextColor(120, 130, 145);
+    doc.text('PLANTA SUPERIOR (FRENTE ◄  ► ATRÁS)', x + 4, midY + 4.4);
+
+    var tx = x + 12;
+    var ty = midY + 7.5;
+    var tw = w - 24;
+    var th = vType === 'moto' ? 8 : 19;
+    var tyCentered = vType === 'moto' ? ty + 5.5 : ty;
+
+    doc.setDrawColor(71, 85, 105);
+    doc.setFillColor(255, 255, 255);
+    doc.setLineWidth(0.45);
+    doc.roundedRect(tx, tyCentered, tw, th, vType === 'moto' ? 3 : 4.5, vType === 'moto' ? 3 : 4.5, 'FD');
+
+    if (vType !== 'moto') {
+      // Parabrisas, techo y luneta en planta
+      doc.setFillColor(241, 245, 249);
+      doc.roundedRect(tx + tw * 0.24, tyCentered + 2.2, tw * 0.50, th - 4.4, 2, 2, 'FD');
+      doc.line(tx + tw * 0.36, tyCentered + 2.2, tx + tw * 0.36, tyCentered + th - 2.2);
+      doc.line(tx + tw * 0.63, tyCentered + 2.2, tx + tw * 0.63, tyCentered + th - 2.2);
+    }
+
+    // 3. UBICACIÓN DE MARCAS NUMERADAS EN EL CROQUIS TÉCNICO
+    var list = pins || [];
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      var vw = FT.normalizeViewId ? FT.normalizeViewId(p.view) : 'side';
+      var dt =
+        (FT.DAMAGE_TYPES || []).find(function (d) { return d.id === p.type; }) ||
+        { color: '#DC2626' };
+      var rgb = hexToRgb(dt.color);
+
+      var mx, my;
+      if (vw === 'side') {
+        mx = sx + ((Number(p.xPct) || 50) / 100) * sw;
+        my = sy + 2 + ((Number(p.yPct) || 50) / 100) * 16;
+      } else if (vw === 'front') {
+        mx = tx + 2;
+        my = tyCentered + ((Number(p.xPct) || 50) / 100) * th;
+      } else if (vw === 'rear') {
+        mx = tx + tw - 2;
+        my = tyCentered + ((Number(p.xPct) || 50) / 100) * th;
+      } else {
+        // top (en imagen top: yPct=0 es Frente, yPct=100 es Atrás; rotamos a horizontal izq=Frente, der=Atrás)
+        mx = tx + ((Number(p.yPct) || 50) / 100) * tw;
+        my = tyCentered + ((Number(p.xPct) || 50) / 100) * th;
+      }
+
+      doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+      doc.setDrawColor(255, 255, 255);
+      doc.setLineWidth(0.4);
+      doc.circle(mx, my, 2.5, 'FD');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(5.8);
+      doc.text(String(i + 1), mx, my + 0.7, { align: 'center' });
+    }
+  }
+
+  function drawFooter(doc, tenant, order, pageNum, totalPages) {
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.3);
+    doc.line(14, 282, 196, 282);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
     doc.text(
-      cleanPdfText('Constancia digital emitida por ' + ((tenant && tenant.businessName) || 'TallerSeguro Pro') + '  |  Folio ' + (acta.code || '') + '  |  Verificación ' + buildVerificationId(acta)),
+      cleanText(((tenant && tenant.businessName) || 'FichaTaller') + '  ·  Orden ' + (order.code || '') + '  ·  Fecha ' + (order.dateLabel || '')),
       14,
-      286
+      286.8
     );
     doc.setFont('helvetica', 'bold');
-    doc.text('Página ' + pageNum + ' de ' + totalPages, 196, 286, { align: 'right' });
+    doc.text('Hoja ' + pageNum + ' de ' + totalPages, 196, 286.8, { align: 'right' });
   }
 
-  TS.exportActaPdf = function (acta, tenant) {
+  function triggerReliablePdfDownload(doc, fileName) {
+    try {
+      var blob = doc.output('blob');
+      var url = global.URL.createObjectURL(blob);
+      var a = global.document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = fileName;
+      global.document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        try {
+          global.document.body.removeChild(a);
+          global.URL.revokeObjectURL(url);
+        } catch (e) {}
+      }, 1500);
+      return true;
+    } catch (err) {
+      doc.save(fileName);
+      return true;
+    }
+  }
+
+  FT.exportOrderPdf = function (order, tenant) {
     if (!global.jspdf || !global.jspdf.jsPDF) {
-      throw new Error('jsPDF no cargado');
+      throw new Error('Generador PDF no disponible');
     }
 
     var doc = new global.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     var cur = (tenant && tenant.currency) || 'ARS';
-    var curCfg = TS.CURRENCY_CFG[cur] || TS.CURRENCY_CFG.ARS;
-    var rawAccent = hexToRgb((tenant && tenant.brandColor) || '#8CE000');
-    var inkAccent = toPrintInk(rawAccent);
-    var vehMeta = TS.getVehicleMeta ? TS.getVehicleMeta(acta.vehicleType) : null;
-    var verifId = buildVerificationId(acta);
+    var curCfg = (FT.CURRENCY_CFG && FT.CURRENCY_CFG[cur]) || { code: 'ARS', plateLabel: 'Patente / Dominio', depositLabel: 'Seña' };
+    var vehMeta = FT.getVehicleMeta ? FT.getVehicleMeta(order.vehicleType) : { label: 'Vehículo' };
 
-    var validDataUrls = [];
-    for (var pi = 0; pi < 4; pi++) {
-      var rawSrc = (acta.photos && acta.photos[pi]) || '';
-      if (rawSrc && rawSrc.indexOf('data:image/') === 0) {
-        validDataUrls.push({ idx: pi, url: rawSrc });
-      } else if (rawSrc) {
-        var resolved = resolveUrlToDataUrl(rawSrc);
-        if (resolved) validDataUrls.push({ idx: pi, url: resolved });
+    // Sólo fotos data:image seguras en memoria (nunca ensucia canvas con URLs file://)
+    var safePhotos = [];
+    (order.photos || []).forEach(function (src, idx) {
+      if (src && String(src).indexOf('data:image/') === 0) {
+        safePhotos.push({ idx: idx, dataUrl: src });
       }
-    }
-    var totalPages = validDataUrls.length ? 2 : 1;
+    });
+    var totalPages = safePhotos.length > 0 ? 2 : 1;
 
     // =========================================================================
-    // PAGE 1 — EXECUTIVE MASTHEAD (CONCESIONARIA OFICIAL STYLE)
+    // HOJA 1 — ORDEN DE RECEPCIÓN Y PRESUPUESTO DE TALLER (BLANCO LIMPIO)
     // =========================================================================
     doc.setFillColor(255, 255, 255);
     doc.rect(0, 0, 210, 297, 'F');
 
-    doc.setFillColor(12, 14, 18);
-    doc.rect(0, 0, 6, 30, 'F');
-    doc.setFillColor(rawAccent[0], rawAccent[1], rawAccent[2]);
-    doc.rect(0, 29.5, 210, 1.1, 'F');
+    // Franja superior institucional sobria
+    doc.setFillColor(15, 23, 42);
+    doc.rect(14, 10, 182, 22, 'F');
 
-    var logoX = 14;
-    var hasLogo = tenant && tenant.logoDataUrl && String(tenant.logoDataUrl).indexOf('data:image/') === 0;
-    if (hasLogo) {
+    var titleX = 20;
+    if (tenant && tenant.logoDataUrl && String(tenant.logoDataUrl).indexOf('data:image/') === 0) {
       try {
-        doc.addImage(tenant.logoDataUrl, 'PNG', logoX, 7, 16, 16);
-        logoX = 34;
-      } catch (e) {
-        hasLogo = false;
-      }
-    }
-    if (!hasLogo) {
-      doc.setFillColor(12, 14, 18);
-      doc.roundedRect(14, 7, 14, 14, 1.5, 1.5, 'F');
-      doc.setTextColor(rawAccent[0], rawAccent[1], rawAccent[2]);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      var initials = String((tenant && tenant.businessName) || 'TS')
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map(function (w) { return w[0].toUpperCase(); })
-        .join('') || 'TS';
-      doc.text(initials, 21, 15.5, { align: 'center' });
-      logoX = 32;
+        doc.addImage(tenant.logoDataUrl, 'JPEG', 18, 13, 16, 16);
+        titleX = 38;
+      } catch (e) {}
     }
 
-    doc.setTextColor(inkAccent[0], inkAccent[1], inkAccent[2]);
+    doc.setTextColor(147, 197, 253);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.2);
-    doc.text('ACTA OFICIAL DE RECEPCIÓN VEHICULAR Y ORDEN DE TRABAJO', logoX, 9.5);
+    doc.text('ORDEN DE RECEPCIÓN VEHICULAR Y PRESUPUESTO', titleX, 16.2);
 
-    doc.setTextColor(17, 19, 23);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14.5);
-    doc.text(cleanPdfText((tenant && tenant.businessName) || 'TallerSeguro Pro', 38), logoX, 16.5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.text(cleanText((tenant && tenant.businessName) || 'Taller Automotor', 36), titleX, 23);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.4);
-    doc.setTextColor(92, 100, 114);
-    doc.text(
-      cleanPdfText(String((tenant && tenant.city) || '') + '  |  WhatsApp: ' + String((tenant && tenant.whatsapp) || '') + '  |  Moneda: ' + curCfg.code),
-      logoX,
-      22.5
-    );
+    doc.setFontSize(8.2);
+    doc.setTextColor(203, 213, 225);
+    var contactLine = [tenant && tenant.city, tenant && tenant.whatsapp ? 'Tel/WA: ' + tenant.whatsapp : ''].filter(Boolean).join('  |  ');
+    doc.text(cleanText(contactLine, 58), titleX, 28.2);
 
-    doc.setFillColor(246, 247, 249);
+    // Recuadro derecho de Orden
+    doc.setFillColor(30, 41, 59);
+    doc.roundedRect(148, 12.5, 44, 17, 1.5, 1.5, 'F');
+    doc.setTextColor(148, 163, 184);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.text('ORDEN N°', 189, 16.8, { align: 'right' });
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(11.5);
+    doc.text(cleanText(order.code || 'ORD-0001', 14), 189, 22.5, { align: 'right' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(203, 213, 225);
+    doc.text(cleanText((order.dateLabel || '') + ' ' + (order.timeLabel || '')), 189, 27, { align: 'right' });
+
+    // =========================================================================
+    // SECCIÓN 1 — DATOS DEL VEHÍCULO Y CLIENTE
+    // =========================================================================
+    var y1 = 37;
+    doc.setFillColor(241, 245, 249);
     doc.setDrawColor(203, 213, 225);
     doc.setLineWidth(0.3);
-    doc.roundedRect(142, 6, 54, 20.5, 1.5, 1.5, 'FD');
+    doc.rect(14, y1, 182, 6, 'FD');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
-    doc.setTextColor(100, 110, 125);
-    doc.text('FOLIO DE CONTROL', 193, 10.5, { align: 'right' });
+    doc.setFontSize(8);
+    doc.setTextColor(15, 23, 42);
+    doc.text('1. IDENTIFICACIÓN DEL VEHÍCULO Y CLIENTE', 17, y1 + 4.2);
 
-    doc.setFontSize(12);
-    doc.setTextColor(17, 19, 23);
-    doc.text(String(acta.code || ''), 193, 16.5, { align: 'right' });
+    var gY = y1 + 6;
+    var rowH = 9.5;
+    for (var r = 0; r < 3; r++) {
+      doc.rect(14, gY + r * rowH, 91, rowH, 'D');
+      doc.rect(105, gY + r * rowH, 91, rowH, 'D');
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.6);
+    doc.setTextColor(100, 116, 139);
+    doc.text(curCfg.plateLabel.toUpperCase(), 17, gY + 3.4);
+    doc.text('CLIENTE / TITULAR', 108, gY + 3.4);
+    doc.text('VEHÍCULO / MODELO', 17, gY + rowH + 3.4);
+    doc.text('TELÉFONO / WHATSAPP', 108, gY + rowH + 3.4);
+    doc.text('KILOMETRAJE Y COMBUSTIBLE', 17, gY + rowH * 2 + 3.4);
+    doc.text('COBERTURA Y ENTREGA ESTIMADA', 108, gY + rowH * 2 + 3.4);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text(cleanText(order.patente || 'SIN INFORMAR', 22), 17, gY + 7.7);
+    doc.setFontSize(9.2);
+    doc.text(cleanText(order.clientName || 'Cliente en taller', 34), 108, gY + 7.7);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.1);
-    doc.setTextColor(90, 98, 112);
-    doc.text(String(acta.dateLabel || '') + ' ' + String(acta.timeLabel || '') + ' hs', 193, 21.3, { align: 'right' });
-    doc.text('ID: ' + verifId, 193, 24.8, { align: 'right' });
+    doc.setFontSize(9);
+    doc.text(cleanText((vehMeta.label || '') + ' — ' + (order.modelo || 'Sin especificar'), 42), 17, gY + rowH + 7.7);
+    doc.text(cleanText(order.clientWa || '-', 28), 108, gY + rowH + 7.7);
+
+    var kmLabel = order.km === null || order.km === '' || order.km === undefined ? 'No informado' : Number(order.km).toLocaleString('es-AR') + ' km';
+    var fuelMap = { 10: 'Reserva', 25: '1/4 tanque', 50: '1/2 tanque', 75: '3/4 tanque', 100: 'Lleno' };
+    var fuelLabel = fuelMap[order.fuel] || (String(order.fuel || 50) + '%');
+    doc.text(cleanText(kmLabel + '   |   Combustible: ' + fuelLabel, 44), 17, gY + rowH * 2 + 7.7);
+
+    var billTxt = order.billingMode === 'seguro' ? 'Seguro: ' + (order.insurer || 'A confirmar') : 'Particular';
+    doc.text(cleanText(billTxt + '   |   Entrega: ' + (order.deliveryEta || 'A confirmar'), 46), 108, gY + rowH * 2 + 7.7);
 
     // =========================================================================
-    // 1. IDENTIFICACIÓN DEL VEHÍCULO Y TITULAR
+    // SECCIÓN 2 — CROQUIS TÉCNICO LIMPIO + TABLA DE DETALLES PREEXISTENTES
     // =========================================================================
-    doc.setFillColor(245, 246, 248);
-    doc.setDrawColor(210, 214, 222);
-    doc.rect(14, 34, 182, 6.2, 'FD');
+    var y2 = gY + rowH * 3 + 5;
+    doc.setFillColor(241, 245, 249);
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(14, y2, 182, 6, 'FD');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
-    doc.setTextColor(17, 19, 23);
-    doc.text('1. IDENTIFICACIÓN DEL VEHÍCULO Y DATOS DEL TITULAR', 17, 38.4);
+    doc.setTextColor(15, 23, 42);
+    doc.text('2. ESTADO EXTERIOR DE CARROCERÍA E INVENTARIO AL INGRESO', 17, y2 + 4.2);
 
-    doc.setFillColor(255, 255, 255);
-    doc.rect(14, 40.2, 91, 9, 'FD');
-    doc.rect(105, 40.2, 91, 9, 'FD');
-    doc.rect(14, 49.2, 91, 9, 'FD');
-    doc.rect(105, 49.2, 91, 9, 'FD');
-    doc.rect(14, 58.2, 91, 9, 'FD');
-    doc.rect(105, 58.2, 91, 9, 'FD');
+    var diagY = y2 + 8;
+    drawTechnicalVehicleDiagram(doc, 14, diagY, 68, 68, order.vehicleType, order.pins || []);
 
-    var pLabel = curCfg.plateLabel.replace(' *', '').toUpperCase();
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(6.8); doc.setTextColor(100, 110, 125);
-    doc.text(pLabel, 17, 43.4);
-    doc.text('TITULAR / RESPONSABLE', 108, 43.4);
-    doc.text('MARCA / MODELO', 17, 52.4);
-    doc.text('ORDEN / ENTREGA', 108, 52.4);
-    doc.text('KILOMETRAJE Y COMBUSTIBLE', 17, 61.4);
-    doc.text('WHATSAPP Y ESTADO', 108, 61.4);
-
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(17, 19, 23);
-    doc.text(cleanPdfText(acta.patente || '-', 22), 17, 47.4);
-    doc.text(cleanPdfText(acta.clientName || '-', 32), 108, 47.4);
-
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-    var catName = vehMeta ? vehMeta.label : 'Auto';
-    doc.text(cleanPdfText((acta.modelo || catName), 36), 17, 56.4);
-    var orderTag = acta.billingMode === 'seguro' ? 'Seguro: ' + (acta.insurer || 'A confirmar') : 'Orden Particular';
-    doc.text(cleanPdfText(orderTag + ' · Entr: ' + (acta.deliveryEta || 'A confirmar'), 44), 108, 56.4);
-
-    var kmText = acta.km === null || acta.km === undefined ? 'No informado' : Number(acta.km).toLocaleString('es-AR') + ' km';
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.8);
-    doc.text(kmText, 17, 65.4);
-
-    var fuelPct = Math.max(0, Math.min(100, Number(acta.fuel) || 0));
-    doc.setFontSize(7); doc.setTextColor(90, 98, 112);
-    doc.text('E', 50, 64.5);
-    doc.setDrawColor(180, 186, 196);
-    doc.setFillColor(235, 238, 242);
-    doc.rect(54, 61.9, 30, 3, 'FD');
-    doc.setFillColor(inkAccent[0], inkAccent[1], inkAccent[2]);
-    doc.rect(54, 61.9, Math.max(0.5, (30 * fuelPct) / 100), 3, 'F');
-    doc.text('F (' + fuelPct + '%)', 86, 64.5);
-
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.6); doc.setTextColor(17, 19, 23);
-    doc.text(cleanPdfText((acta.clientWa || '-') + '  |  Estado: ' + (acta.status || 'Ingresado'), 46), 108, 64.6);
-
-    // =========================================================================
-    // 2. RELEVAMIENTO VISUAL DE CARROCERÍA E INVENTARIO VERIFICADO
-    // =========================================================================
-    doc.setFillColor(245, 246, 248);
-    doc.setDrawColor(210, 214, 222);
-    doc.rect(14, 70, 182, 6.2, 'FD');
+    // Tabla derecha de detalles marcados
+    var tx0 = 86;
+    var tw0 = 110;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(tx0, diagY, tw0, 5.8, 'FD');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(17, 19, 23);
-    doc.text('2. RELEVAMIENTO VISUAL POR ÁNGULOS E INVENTARIO VERIFICADO', 17, 74.4);
+    doc.setFontSize(6.8);
+    doc.setTextColor(51, 65, 85);
+    doc.text('#', tx0 + 2.5, diagY + 4);
+    doc.text('VISTA / ZONA', tx0 + 8.5, diagY + 4);
+    doc.text('DETALLE OBSERVADO', tx0 + 52, diagY + 4);
 
-    var pins = acta.pins || [];
-    var markedViews = [];
-    pins.forEach(function (p) {
-      var vId = TS.normalizeViewId ? TS.normalizeViewId(p.view) : 'top';
-      if (markedViews.indexOf(vId) === -1) markedViews.push(vId);
-    });
-    var primaryView = markedViews.indexOf('top') !== -1 ? 'top' : (markedViews[0] || 'top');
-    var secondaryView = markedViews.find(function (v) { return v !== primaryView; }) || '';
-
-    var diagImg = renderDiagramPng(acta, primaryView);
-    var pBoxH = primaryView === 'top' ? 84 : 42;
-    doc.addImage(diagImg, 'JPEG', 14, 78.5, 56, pBoxH);
-    doc.setDrawColor(195, 200, 210);
-    doc.rect(14, 78.5, 56, pBoxH);
-
-    // Secondary angle photo diagram if marks exist on multiple views
-    if (secondaryView && primaryView === 'top') {
-      var secImg = renderDiagramPng(acta, secondaryView);
-      doc.addImage(secImg, 'JPEG', 156, 78.5, 40, 30);
-      doc.setDrawColor(195, 200, 210);
-      doc.rect(156, 78.5, 40, 30);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6);
-      doc.setTextColor(90, 98, 112);
-      doc.text('ÁNGULO SEC.: ' + TS.getViewLabel(secondaryView).toUpperCase(), 176, 111.5, { align: 'center' });
+    var pins = order.pins || [];
+    var curRowY = diagY + 5.8;
+    if (!pins.length) {
+      doc.rect(tx0, curRowY, tw0, 8, 'D');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.8);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Sin detalles ni daños exteriores asentados al momento de recibir.', tx0 + 3, curRowY + 5.2);
+      curRowY += 8;
+    } else {
+      for (var i = 0; i < Math.min(pins.length, 7); i++) {
+        var p = pins[i];
+        var dt = (FT.DAMAGE_TYPES || []).find(function (d) { return d.id === p.type; }) || { label: 'Detalle' };
+        var vwName = FT.getViewLabel ? FT.getViewLabel(p.view) : 'Vista';
+        var descFull = dt.label + (p.note ? ' (' + p.note + ')' : '');
+        doc.setDrawColor(226, 232, 240);
+        doc.rect(tx0, curRowY, tw0, 5.4, 'D');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(15, 23, 42);
+        doc.text(String(i + 1), tx0 + 2.5, curRowY + 3.8);
+        doc.setFont('helvetica', 'normal');
+        doc.text(cleanText(vwName + ' · ' + (p.zone || ''), 26), tx0 + 8.5, curRowY + 3.8);
+        doc.text(cleanText(descFull, 34), tx0 + 52, curRowY + 3.8);
+        curRowY += 5.4;
+      }
+      if (pins.length > 7) {
+        doc.setFontSize(6.6);
+        doc.setTextColor(100, 116, 139);
+        doc.text('+ ' + (pins.length - 7) + ' observación(es) adicional(es).', tx0 + 2.5, curRowY + 3.8);
+        curRowY += 4.5;
+      }
     }
 
-    var legendItems = [
-      { lbl: 'Rayón', col: [239, 68, 68], x: 15 },
-      { lbl: 'Golpe', col: [245, 158, 11], x: 29 },
-      { lbl: 'Vidrio', col: [56, 189, 248], x: 43 },
-      { lbl: 'Faltante', col: [168, 85, 247], x: 57 },
-    ];
-    legendItems.forEach(function (li) {
-      doc.setFillColor(li.col[0], li.col[1], li.col[2]);
-      doc.circle(li.x, 165.4, 1.15, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.2);
-      doc.setTextColor(75, 82, 95);
-      doc.text(li.lbl, li.x + 2.1, 166.2);
-    });
-
-    var hasSec = !!(secondaryView && primaryView === 'top');
-    var tblX = 75;
-    var tblW = hasSec ? 77 : 121;
-
-    doc.setFillColor(240, 242, 246);
-    doc.setDrawColor(210, 214, 222);
-    doc.rect(tblX, 78.5, tblW, 5.8, 'FD');
+    // Elementos recibidos + alertas debajo de la tabla
+    var invTop = Math.max(curRowY + 4, diagY + 46);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    doc.setTextColor(55, 65, 81);
-    doc.text('#', tblX + 2.5, 82.4);
-    doc.text('TIPO DE DAÑO', tblX + 8.5, 82.4);
-    doc.text('ÁNGULO / PANEL', tblX + tblW * 0.50, 82.4);
-
-    var rowY = 84.3;
-    if (!pins.length) {
-      doc.setDrawColor(222, 226, 232);
-      doc.rect(tblX, rowY, tblW, 8.5, 'D');
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.8);
-      doc.setTextColor(100, 110, 125);
-      doc.text('Sin marcas exteriores registradas al ingreso.', tblX + 3.5, rowY + 5.5);
-      rowY += 8.5;
-    } else {
-      for (var i = 0; i < Math.min(pins.length, 9); i++) {
-        var dt =
-          TS.DAMAGE_TYPES.find(function (d) {
-            return d.id === pins[i].type;
-          }) || TS.DAMAGE_TYPES[0];
-        var vName = TS.getViewLabel ? TS.getViewLabel(pins[i].view) : 'Arriba';
-        doc.setDrawColor(222, 226, 232);
-        doc.rect(tblX, rowY, tblW, 5.2, 'D');
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(6.7); doc.setTextColor(17, 19, 23);
-        doc.text(String(i + 1), tblX + 2.3, rowY + 3.7);
-        doc.setFont('helvetica', 'normal');
-        doc.text(cleanPdfText(dt.label, hasSec ? 17 : 26), tblX + 7.5, rowY + 3.7);
-        doc.text(cleanPdfText(vName + ' · ' + (pins[i].zone || '-'), hasSec ? 21 : 34), tblX + tblW * 0.50, rowY + 3.7);
-        rowY += 5.2;
-      }
-      if (pins.length > 9) {
-        doc.setFontSize(6.8); doc.setTextColor(100, 110, 125);
-        doc.text('+ ' + (pins.length - 9) + ' marca(s) adicionales registradas.', tblX + 2.5, rowY + 3.6);
-        rowY += 4.5;
-      }
-    }
-
-    var invY = Math.max(120, rowY + 4);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.6);
-    doc.setTextColor(17, 19, 23);
-    doc.text('INVENTARIO DE PERTENENCIAS AL INGRESO', tblX, invY);
-
-    var checklistItems =
-      acta.allBelongings && acta.allBelongings.length
-        ? acta.allBelongings
-        : (TS.getBelongingsFor ? TS.getBelongingsFor(acta.vehicleType) : TS.BELONGINGS || []).map(function (b) {
-            return {
-              label: b.label,
-              checked: (acta.belongings || []).indexOf(b.label) !== -1,
-            };
-          });
-
-    var colW = 60;
-    for (var bi = 0; bi < checklistItems.length; bi++) {
-      var colIdx = bi % 2;
-      var rowIdx = Math.floor(bi / 2);
-      var bx = tblX + colIdx * colW;
-      var by = invY + 3.5 + rowIdx * 6.5;
-      var item = checklistItems[bi];
-
-      doc.setDrawColor(item.checked ? 21 : 170, item.checked ? 128 : 176, item.checked ? 61 : 186);
-      doc.setFillColor(item.checked ? 21 : 255, item.checked ? 128 : 255, item.checked ? 61 : 255);
-      doc.rect(bx, by, 3.2, 3.2, 'FD');
-      if (item.checked) {
-        doc.setDrawColor(255, 255, 255);
-        doc.setLineWidth(0.55);
-        doc.line(bx + 0.65, by + 1.7, bx + 1.35, by + 2.45);
-        doc.line(bx + 1.35, by + 2.45, bx + 2.65, by + 0.85);
-        doc.setLineWidth(0.25);
-      }
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.8);
-      doc.setTextColor(item.checked ? 17 : 120, item.checked ? 19 : 126, item.checked ? 23 : 136);
-      doc.text(cleanPdfText(item.label, 26), bx + 4.8, by + 2.6);
-    }
-
-    var notesList = [];
-    if (acta.dirtyVehicle) notesList.push('Ingresa sucio/mojado (pueden existir micro-rayas ocultas)');
-    if (acta.dashWarning) notesList.push('Testigo encendido en tablero al ingreso (Check/ABS)');
-    if (notesList.length) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.9);
-      doc.setTextColor(185, 28, 28);
-      doc.text(doc.splitTextToSize(cleanPdfText('OBS. ESTADO: ' + notesList.join('  |  ')), 118), tblX, invY + 24.8);
-    }
-
-    // =========================================================================
-    // 3. DETALLE DE TAREAS Y PRESUPUESTO ESTIMADO
-    // =========================================================================
-    doc.setFillColor(245, 246, 248);
-    doc.setDrawColor(210, 214, 222);
-    doc.rect(14, 172, 182, 6.2, 'FD');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(17, 19, 23);
-    doc.text('3. DETALLE DE TAREAS SOLICITADAS Y PRESUPUESTO ESTIMADO', 17, 176.4);
-    doc.text('IMPORTE', 193, 176.4, { align: 'right' });
-
-    doc.setFillColor(255, 255, 255);
-    doc.rect(14, 178.2, 182, 17.5, 'FD');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    doc.setTextColor(17, 19, 23);
-    doc.text(cleanPdfText(acta.workDesc || 'Presupuesto / Diagnóstico', 64), 17, 185.2);
-
-    var priceTxt = acta.workPrice > 0 ? TS.formatMoney(acta.workPrice, cur) : 'A confirmar tras inspección';
-    doc.setFontSize(10.5);
-    doc.setTextColor(inkAccent[0], inkAccent[1], inkAccent[2]);
-    doc.text(cleanPdfText(priceTxt), 193, 185.4, { align: 'right' });
+    doc.setTextColor(51, 65, 85);
+    doc.text('ELEMENTOS VERIFICADOS:', tx0, invTop);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.4);
-    doc.setTextColor(100, 110, 125);
-    var aliasTxt = tenant && tenant.alias ? '  |  Alias/CBU: ' + tenant.alias : '';
-    doc.text(cleanPdfText('Presupuesto estimado sujeto a inspección técnica previa al inicio del servicio.' + aliasTxt), 17, 192.2);
+    doc.setTextColor(15, 23, 42);
+    var belTxt = (order.belongings && order.belongings.length) ? order.belongings.join('  ·  ') : 'Ninguno declarado';
+    doc.text(doc.splitTextToSize(cleanText(belTxt, 140), tw0), tx0, invTop + 4.3);
 
-    // =========================================================================
-    // 4. CLÁUSULA LEGAL Y FIRMAS
-    // =========================================================================
-    doc.setFillColor(248, 249, 251);
-    doc.setDrawColor(215, 218, 224);
-    doc.rect(14, 200, 182, 18, 'FD');
-    doc.setFillColor(12, 14, 18);
-    doc.rect(14, 200, 1.8, 18, 'F');
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.7);
-    doc.setTextColor(60, 66, 77);
-    var legalTxt = cleanPdfText(
-      (tenant && tenant.legalClause) ||
-        'El titular o autorizado certifica que las marcas exteriores, kilometraje, combustible y pertenencias declaradas coinciden con el ingreso real del vehículo al taller.'
-    );
-    if (acta.dirtyVehicle) {
-      legalTxt += ' El vehículo ingresa sin lavar, dejando constancia de posibles marcas ocultas bajo suciedad.';
+    var alerts = [];
+    if (order.dirtyVehicle) alerts.push('Vehículo ingresa sucio/mojado (sujeto a revisión tras lavado)');
+    if (order.dashWarning) alerts.push('Testigo luminoso encendido en tablero al ingreso');
+    if (alerts.length) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.8);
+      doc.setTextColor(180, 83, 9);
+      doc.text(doc.splitTextToSize(cleanText('NOTA: ' + alerts.join(' | ')), tw0), tx0, invTop + 12.2);
     }
-    doc.text(doc.splitTextToSize(legalTxt, 174), 18.5, 205.3);
 
-    doc.setDrawColor(195, 200, 210);
-    doc.roundedRect(14, 223, 88, 49, 1.5, 1.5, 'D');
-    if (acta.signatureDataUrl) {
+    // =========================================================================
+    // SECCIÓN 3 — TRABAJO SOLICITADO, PRESUPUESTO, SEÑA Y SALDO
+    // =========================================================================
+    var y3 = diagY + 74;
+    doc.setFillColor(241, 245, 249);
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(14, y3, 182, 6, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(15, 23, 42);
+    doc.text('3. DETALLE DE TRABAJOS Y LIQUIDACIÓN ESTIMADA', 17, y3 + 4.2);
+
+    doc.setFillColor(255, 255, 255);
+    doc.rect(14, y3 + 6, 182, 16, 'D');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.6);
+    doc.setTextColor(100, 116, 139);
+    doc.text('DESCRIPCIÓN DE TAREAS A REALIZAR', 17, y3 + 10);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.2);
+    doc.setTextColor(15, 23, 42);
+    doc.text(doc.splitTextToSize(cleanText(order.workDesc || 'Revisión y presupuesto en taller', 170), 176), 17, y3 + 15);
+
+    // 3 Cajas financieras claras: Presupuesto | Seña | Saldo
+    var finY = y3 + 22;
+    var priceNum = Math.max(0, Number(order.workPrice) || 0);
+    var depNum = Math.max(0, Number(order.depositAmount) || 0);
+    var balNum = Math.max(0, priceNum - depNum);
+
+    doc.setFillColor(248, 250, 252);
+    doc.rect(14, finY, 60.6, 12, 'FD');
+    doc.rect(74.6, finY, 60.6, 12, 'FD');
+    doc.setFillColor(239, 246, 255);
+    doc.rect(135.2, finY, 60.8, 12, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text('PRESUPUESTO ESTIMADO', 17, finY + 4);
+    doc.text(curCfg.depositLabel.toUpperCase() + ' RECIBIDA', 78, finY + 4);
+    doc.setTextColor(29, 78, 216);
+    doc.text('SALDO PENDIENTE', 138.5, finY + 4);
+
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text(priceNum > 0 ? FT.formatMoney(priceNum, cur) : 'A confirmar', 17, finY + 9.5);
+    doc.text(FT.formatMoney(depNum, cur), 78, finY + 9.5);
+    doc.setTextColor(29, 78, 216);
+    doc.text(priceNum > 0 ? FT.formatMoney(balNum, cur) : 'A confirmar', 138.5, finY + 9.5);
+
+    if (tenant && tenant.alias) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.4);
+      doc.setTextColor(100, 116, 139);
+      doc.text(cleanText('Datos para transferencia / ' + curCfg.depositLabel.toLowerCase() + ':  ' + tenant.alias), 14, finY + 16.5);
+    }
+
+    // =========================================================================
+    // SECCIÓN 4 — CONFORMIDAD Y FIRMAS
+    // =========================================================================
+    var legY = finY + 20;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(14, legY, 182, 14, 'FD');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.3);
+    doc.setTextColor(71, 85, 105);
+    var legalNote = cleanText(
+      (tenant && tenant.legalClause) ||
+        'El cliente deja constancia de que el estado exterior de carrocería, kilometraje, nivel de combustible y elementos declarados arriba corresponden al ingreso real del vehículo.'
+    );
+    doc.text(doc.splitTextToSize(legalNote, 176), 17, legY + 5);
+
+    var sigY = legY + 18;
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(14, sigY, 88, 36, 1.5, 1.5, 'D');
+    doc.roundedRect(108, sigY, 88, 36, 1.5, 1.5, 'D');
+
+    if (order.signatureDataUrl && String(order.signatureDataUrl).indexOf('data:image/') === 0) {
       try {
-        doc.addImage(acta.signatureDataUrl, 'PNG', 18, 225.5, 80, 30);
+        doc.addImage(order.signatureDataUrl, 'PNG', 20, sigY + 2, 76, 22);
       } catch (e) {}
     }
-    doc.setDrawColor(160, 166, 176);
-    doc.line(20, 258, 96, 258);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(17, 19, 23);
-    doc.text(cleanPdfText(acta.clientName || 'Titular / Autorizado', 38), 58, 263, { align: 'center' });
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.2); doc.setTextColor(100, 110, 125);
-    doc.text('Firma de Conformidad al Ingreso  |  ' + String(acta.dateLabel || ''), 58, 268, { align: 'center' });
-
-    doc.setDrawColor(195, 200, 210);
-    doc.roundedRect(108, 223, 88, 49, 1.5, 1.5, 'D');
-    var stX = 174;
-    var stY = 242;
-    doc.setDrawColor(inkAccent[0], inkAccent[1], inkAccent[2]);
-    doc.setLineWidth(0.5);
-    doc.circle(stX, stY, 12.5, 'D');
-    doc.setLineWidth(0.2);
-    doc.circle(stX, stY, 10.6, 'D');
-    doc.setTextColor(inkAccent[0], inkAccent[1], inkAccent[2]);
+    doc.setDrawColor(148, 163, 184);
+    doc.line(22, sigY + 26, 94, sigY + 26);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.4);
-    doc.text('RECIBIDO', stX, stY - 4.2, { align: 'center' });
-    doc.text('CONFORME', stX, stY - 1.2, { align: 'center' });
-    doc.setFontSize(5.8);
-    doc.text(String(acta.code || ''), stX, stY + 2.8, { align: 'center' });
-    doc.setFontSize(5);
-    doc.text(cleanPdfText(String((tenant && tenant.city) || '').toUpperCase().slice(0, 14)), stX, stY + 6.2, { align: 'center' });
+    doc.setFontSize(8);
+    doc.setTextColor(15, 23, 42);
+    doc.text(cleanText(order.clientName || 'Firma del Cliente', 34), 58, sigY + 30.5, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('Conformidad de Ingreso', 58, sigY + 34, { align: 'center' });
 
-    doc.setTextColor(17, 19, 23);
+    // Sello limpio del Taller
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
-    doc.text(cleanPdfText((tenant && tenant.businessName) || 'Taller', 28), 113, 237);
+    doc.setTextColor(15, 23, 42);
+    doc.text(cleanText((tenant && tenant.businessName) || 'Taller', 30), 152, sigY + 13, { align: 'center' });
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.8);
-    doc.setTextColor(80, 88, 100);
-    doc.text('Recepción Técnica Autorizada', 113, 244);
-    doc.text('Control: ' + String(acta.code || ''), 113, 251);
-    doc.text('Verif.: ' + verifId, 113, 257);
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text('Recepción de Vehículo · ' + String(order.status || 'Ingresado'), 152, sigY + 18.5, { align: 'center' });
+    doc.setDrawColor(148, 163, 184);
+    doc.line(118, sigY + 26, 186, sigY + 26);
+    doc.setFontSize(6.8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('Responsable de Taller  |  Orden ' + String(order.code || ''), 152, sigY + 31, { align: 'center' });
 
-    drawExecutiveFooter(doc, tenant, acta, 1, totalPages);
+    drawFooter(doc, tenant, order, 1, totalPages);
 
     // =========================================================================
-    // PAGE 2 — ANEXO FOTOGRÁFICO CERTIFICADO
+    // HOJA 2 — REGISTRO FOTOGRÁFICO REAL (SÓLO SI SE CARGARON FOTOS EN MEMORIA)
     // =========================================================================
-    if (validDataUrls.length) {
-      var labels = ['ÁNGULO 01 · FRENTE', 'ÁNGULO 02 · ATRÁS', 'ÁNGULO 03 · LATERAL IZQ.', 'ÁNGULO 04 · LATERAL DER.'];
+    if (safePhotos.length > 0) {
+      var photoTitles = ['FOTO 1 · FRENTE', 'FOTO 2 · ATRÁS', 'FOTO 3 · LATERAL IZQ.', 'FOTO 4 · LATERAL DER.'];
       doc.addPage();
       doc.setFillColor(255, 255, 255);
       doc.rect(0, 0, 210, 297, 'F');
-      doc.setFillColor(12, 14, 18);
-      doc.rect(0, 0, 6, 26, 'F');
-      doc.setFillColor(rawAccent[0], rawAccent[1], rawAccent[2]);
-      doc.rect(0, 25.5, 210, 1.1, 'F');
 
-      doc.setTextColor(inkAccent[0], inkAccent[1], inkAccent[2]);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
-      doc.text('ANEXO FOTOGRÁFICO CERTIFICADO DE RESPALDO', 14, 10);
-      doc.setTextColor(17, 19, 23);
-      doc.setFontSize(13.5);
-      doc.text(cleanPdfText(((tenant && tenant.businessName) || 'Taller') + '  |  Folio ' + String(acta.code || ''), 48), 14, 17);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(92, 100, 114);
-      doc.text(cleanPdfText(pLabel + ': ' + String(acta.patente || '') + '  |  Vehículo: ' + String(acta.modelo || ''), 70), 14, 22.5);
+      doc.setFillColor(15, 23, 42);
+      doc.rect(14, 10, 182, 16, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text(cleanText('ANEXO FOTOGRÁFICO DE INGRESO  —  ' + (order.patente || '') + ' (' + (order.code || '') + ')'), 18, 20);
 
-      var coords = [
+      var slots = [
         [14, 34],
         [108, 34],
         [14, 122],
         [108, 122],
       ];
-      validDataUrls.forEach(function (item, k) {
-        var pos = coords[k];
+      safePhotos.forEach(function (item, k) {
+        var pos = slots[k];
         if (!pos) return;
         try {
-          doc.addImage(item.url, 'JPEG', pos[0], pos[1], 88, 66);
-          doc.setDrawColor(195, 200, 210);
-          doc.rect(pos[0], pos[1], 88, 66);
-          doc.setFillColor(12, 14, 18);
-          doc.rect(pos[0], pos[1] + 66, 88, 7.5, 'F');
-          doc.setTextColor(255, 255, 255);
+          doc.addImage(item.dataUrl, 'JPEG', pos[0], pos[1], 88, 66);
+          doc.setDrawColor(203, 213, 225);
+          doc.rect(pos[0], pos[1], 88, 66, 'D');
+          doc.setFillColor(241, 245, 249);
+          doc.rect(pos[0], pos[1] + 66, 88, 7, 'FD');
+          doc.setTextColor(15, 23, 42);
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8);
-          doc.text(cleanPdfText(labels[item.idx] || 'FOTO RESPALDO'), pos[0] + 3, pos[1] + 71.2);
+          doc.setFontSize(7.5);
+          doc.text(photoTitles[item.idx] || 'FOTO DE INGRESO', pos[0] + 3, pos[1] + 70.8);
         } catch (e) {}
       });
 
-      drawExecutiveFooter(doc, tenant, acta, 2, totalPages);
+      drawFooter(doc, tenant, order, 2, totalPages);
     }
 
-    var safePlate = String(acta.patente || 'VEHICULO').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() || 'VEHICULO';
-    var fileName = 'Acta_' + String(acta.code || 'TS-0001') + '_' + safePlate + '.pdf';
-    doc.save(fileName);
+    var safePlate = String(order.patente || 'VEHICULO').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() || 'VEHICULO';
+    var fileName = 'Orden_' + String(order.code || 'ORD') + '_' + safePlate + '.pdf';
+    triggerReliablePdfDownload(doc, fileName);
     return fileName;
   };
 })(window);

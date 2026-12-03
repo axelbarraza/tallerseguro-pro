@@ -1,87 +1,80 @@
 /* ==========================================================================
-   TallerSeguro Pro — 4-Category Fleet, Multi-Angle Studio Views & Presets
+   FichaTaller — Datos de Vehículos, 4 Vistas Coherentes por Categoría y Moneda
    ========================================================================== */
 (function (global) {
   'use strict';
 
-  var TS = (global.TS = global.TS || {});
+  var FT = (global.FT = global.FT || {});
 
-  TS.CURRENCY_CFG = {
-    ARS: { code: 'ARS', countryTag: 'REPÚBLICA ARGENTINA', plateLabel: 'Patente / Dominio *', depositLabel: 'Seña', docLabel: 'CUIT / DNI', factor: 1 },
-    CLP: { code: 'CLP', countryTag: 'CHILE · PATENTE', plateLabel: 'Patente *', depositLabel: 'Abono', docLabel: 'RUT / Cédula', factor: 1 },
-    USD: { code: 'USD', countryTag: 'INTERNATIONAL', plateLabel: 'Placa / Matrícula *', depositLabel: 'Seña', docLabel: 'ID / Tax', factor: 0.001 },
+  FT.CURRENCY_CFG = {
+    ARS: { code: 'ARS', countryTag: 'REPÚBLICA ARGENTINA', plateLabel: 'Patente / Dominio', depositLabel: 'Seña', docLabel: 'CUIT / DNI' },
+    CLP: { code: 'CLP', countryTag: 'CHILE · PATENTE', plateLabel: 'Patente', depositLabel: 'Abono', docLabel: 'RUT' },
+    USD: { code: 'USD', countryTag: 'EXTERIOR', plateLabel: 'Matrícula', depositLabel: 'Adelanto', docLabel: 'ID' },
   };
 
-  TS.DAMAGE_TYPES = [
-    { id: 'rayon', label: 'Rayón / Pintura', short: 'R', color: '#EF4444' },
-    { id: 'abolladura', label: 'Abolladura / Golpe', short: 'A', color: '#F59E0B' },
-    { id: 'vidrio', label: 'Vidrio / Óptica', short: 'V', color: '#38BDF8' },
-    { id: 'faltante', label: 'Faltante / Pieza floja', short: 'F', color: '#C084FC' },
+  FT.DAMAGE_TYPES = [
+    { id: 'rayon', label: 'Rayón / Pintura', short: 'Rayón', color: '#DC2626' },
+    { id: 'abolladura', label: 'Golpe / Bollo', short: 'Bollo', color: '#D97706' },
+    { id: 'vidrio', label: 'Óptica / Vidrio', short: 'Vidrio', color: '#2563EB' },
+    { id: 'faltante', label: 'Faltante / Pieza floja', short: 'Faltante', color: '#7C3AED' },
   ];
 
-  TS.VEHICLE_VIEWS = [
-    { id: 'top', label: 'Arriba' },
+  FT.VEHICLE_VIEWS = [
     { id: 'front', label: 'Frente' },
     { id: 'side', label: 'Costado' },
     { id: 'rear', label: 'Atrás' },
+    { id: 'top', label: 'Arriba' },
   ];
 
-  TS.VEHICLE_TYPES = [
+  // CADA CATEGORÍA TIENE SUS PROPIAS 4 FOTOGRAFÍAS REALES DEL MISMO VEHÍCULO (CERO MEZCLAS)
+  FT.VEHICLE_TYPES = [
     {
       id: 'auto',
       label: 'Auto',
-      img: './assets/vehicles/sedan_top.jpg',
+      sub: 'Sedán / Hatchback',
       views: {
-        top: './assets/vehicles/sedan_top.jpg',
         front: './assets/vehicles/auto_front.jpg',
         side: './assets/vehicles/auto_side.jpg',
         rear: './assets/vehicles/auto_rear.jpg',
+        top: './assets/vehicles/sedan_top.jpg',
       },
-      category: 'auto',
-      specTag: 'AUTO · CRONOS / COROLLA / 208 / ONIX',
-      presets: ['Fiat Cronos', 'Toyota Corolla', 'Peugeot 208', 'Chevrolet Onix', 'VW Polo / Vento'],
+      presets: ['Fiat Cronos', 'Toyota Corolla', 'Peugeot 208', 'Chevrolet Onix', 'VW Gol / Polo'],
     },
     {
       id: 'camioneta',
       label: 'Camioneta',
-      img: './assets/vehicles/suv_top.jpg',
+      sub: 'SUV / Utilitario',
       views: {
+        front: './assets/vehicles/camioneta_front.jpg',
+        side: './assets/vehicles/camioneta_side.jpg',
+        rear: './assets/vehicles/camioneta_rear.jpg',
         top: './assets/vehicles/suv_top.jpg',
-        front: './assets/vehicles/auto_front.jpg',
-        side: './assets/vehicles/auto_side.jpg',
-        rear: './assets/vehicles/auto_rear.jpg',
       },
-      category: 'suv',
-      specTag: 'CAMIONETA / SUV · SW4 / COMPASS / KANGOO',
-      presets: ['Toyota Corolla Cross / SW4', 'Jeep Compass', 'VW Taos / T-Cross', 'Renault Kangoo / Partner'],
+      presets: ['Toyota SW4 / Cross', 'Jeep Compass', 'VW Taos / T-Cross', 'Renault Kangoo', 'Peugeot Partner'],
     },
     {
       id: 'pickup',
       label: 'Pick-Up',
-      img: './assets/vehicles/pickup_top.jpg',
+      sub: 'Doble Cabina / 4×4',
       views: {
+        front: './assets/vehicles/pickup_front.jpg',
+        side: './assets/vehicles/pickup_side.jpg',
+        rear: './assets/vehicles/pickup_rear.jpg',
         top: './assets/vehicles/pickup_top.jpg',
-        front: './assets/vehicles/auto_front.jpg',
-        side: './assets/vehicles/auto_side.jpg',
-        rear: './assets/vehicles/auto_rear.jpg',
       },
-      category: 'pickup',
-      specTag: 'PICK-UP 4×4 · HILUX / AMAROK / RANGER',
-      presets: ['Toyota Hilux', 'VW Amarok', 'Ford Ranger', 'Fiat Toro'],
+      presets: ['Toyota Hilux', 'VW Amarok', 'Ford Ranger', 'Nissan Frontier', 'Fiat Toro'],
     },
     {
       id: 'moto',
       label: 'Moto',
-      img: './assets/vehicles/moto_top.jpg',
+      sub: 'Calle / Enduro',
       views: {
+        front: './assets/vehicles/moto_front.jpg',
+        side: './assets/vehicles/moto_side.jpg',
+        rear: './assets/vehicles/moto_rear.jpg',
         top: './assets/vehicles/moto_top.jpg',
-        front: './assets/vehicles/auto_front.jpg',
-        side: './assets/vehicles/auto_side.jpg',
-        rear: './assets/vehicles/auto_rear.jpg',
       },
-      category: 'moto',
-      specTag: 'MOTO · CB / FZ / TORNADO / ROUSER',
-      presets: ['Honda Tornado XR250', 'Honda CB 190 / 250', 'Yamaha FZ / XTZ', 'Bajaj Rouser NS200'],
+      presets: ['Honda Tornado 250', 'Honda CB / Wave', 'Yamaha FZ / XTZ', 'Bajaj Rouser', 'Motomel / Zanella'],
     },
   ];
 
@@ -93,89 +86,92 @@
     enduro: 'moto',
   };
 
-  TS.normalizeVehicleId = function (vehType) {
-    var raw = String(vehType || 'auto').toLowerCase().trim();
-    return VEHICLE_ALIASES[raw] || raw;
+  FT.normalizeVehicleId = function (v) {
+    var raw = String(v || 'auto').toLowerCase().trim();
+    return VEHICLE_ALIASES[raw] || (['auto', 'camioneta', 'pickup', 'moto'].indexOf(raw) !== -1 ? raw : 'auto');
   };
 
-  TS.normalizeViewId = function (viewId) {
-    var v = String(viewId || 'top').toLowerCase().trim();
-    return v === 'front' || v === 'side' || v === 'rear' ? v : 'top';
+  FT.normalizeViewId = function (v) {
+    var s = String(v || 'side').toLowerCase().trim();
+    return ['front', 'side', 'rear', 'top'].indexOf(s) !== -1 ? s : 'side';
   };
 
-  TS.getViewLabel = function (viewId) {
-    var v = TS.normalizeViewId(viewId);
-    var match = TS.VEHICLE_VIEWS.find(function (item) {
-      return item.id === v;
-    });
-    return match ? match.label : 'Arriba';
+  FT.getViewLabel = function (viewId) {
+    var v = FT.normalizeViewId(viewId);
+    var m = FT.VEHICLE_VIEWS.find(function (x) { return x.id === v; });
+    return m ? m.label : 'Costado';
   };
 
-  TS.DEMO_PHOTOS = [
+  FT.getVehicleMeta = function (vehType) {
+    var id = FT.normalizeVehicleId(vehType);
+    return FT.VEHICLE_TYPES.find(function (x) { return x.id === id; }) || FT.VEHICLE_TYPES[0];
+  };
+
+  FT.getVehicleViewImg = function (vehType, viewId) {
+    var meta = FT.getVehicleMeta(vehType);
+    var v = FT.normalizeViewId(viewId);
+    return (meta.views && meta.views[v]) || meta.views.side;
+  };
+
+  FT.FUEL_LEVELS = [
+    { val: 10, label: 'Reserva' },
+    { val: 25, label: '1/4' },
+    { val: 50, label: '1/2' },
+    { val: 75, label: '3/4' },
+    { val: 100, label: 'Lleno' },
+  ];
+
+  FT.BELONGINGS_CAR = ['Rueda de auxilio', 'Crique / Llave', 'Matafuego', 'Cédula / Seguro', 'Llave + Alarma', 'Frente estéreo'];
+  FT.BELONGINGS_MOTO = ['Casco', 'Cédula / Seguro', 'Llave + Alarma', 'Baúl / Linga', 'Espejos sanos', 'Herramientas'];
+
+  FT.getBelongingsFor = function (vehType) {
+    return FT.normalizeVehicleId(vehType) === 'moto' ? FT.BELONGINGS_MOTO : FT.BELONGINGS_CAR;
+  };
+
+  FT.WORK_PRESETS = [
+    { label: 'Chapa y pintura de paño', priceARS: 185000, priceCLP: 160000 },
+    { label: 'Reparación de paragolpes', priceARS: 150000, priceCLP: 130000 },
+    { label: 'Sacabollos / Granizo', priceARS: 130000, priceCLP: 115000 },
+    { label: 'Pulido / Tratamiento acrílico', priceARS: 160000, priceCLP: 140000 },
+    { label: 'Service mecánico / Frenos', priceARS: 110000, priceCLP: 95000 },
+  ];
+
+  FT.DELIVERY_PRESETS = ['Hoy', 'Mañana', '48 hs', 'Esta semana', 'A confirmar'];
+
+  FT.STATUS_LIST = ['Ingresado', 'En trabajo', 'Listo para retirar', 'Entregado'];
+
+  FT.DEMO_PHOTOS = [
     './assets/demo/front.jpg',
     './assets/demo/rear.jpg',
     './assets/demo/left.jpg',
     './assets/demo/right.jpg',
   ];
 
-  TS.BELONGINGS = [
-    { id: 'auxilio', label: 'Rueda de auxilio' },
-    { id: 'crique', label: 'Gato / Llave cruz' },
-    { id: 'matafuego', label: 'Matafuego / Botiquín' },
-    { id: 'doc', label: 'Cédula / Seguro' },
-    { id: 'estereo', label: 'Estéreo / Pantalla' },
-    { id: 'alarma', label: 'Llave + Control alarma' },
-  ];
-
-  TS.BELONGINGS_MOTO = [
-    { id: 'casco', label: 'Casco' },
-    { id: 'doc_moto', label: 'Cédula / Título' },
-    { id: 'llave_moto', label: 'Llave + Alarma' },
-    { id: 'baul', label: 'Baúl / Alforjas' },
-    { id: 'espejos', label: 'Espejos completos' },
-    { id: 'herramientas', label: 'Kit herramientas' },
-  ];
-
-  TS.getBelongingsFor = function (vehType) {
-    return TS.normalizeVehicleId(vehType) === 'moto' ? TS.BELONGINGS_MOTO : TS.BELONGINGS;
-  };
-
-  TS.WORK_PRESETS = [
-    { label: 'Paño Chapa y Pintura', priceARS: 180000, priceCLP: 155000 },
-    { label: 'Sacabollos / Granizo', priceARS: 120000, priceCLP: 105000 },
-    { label: 'Tratamiento Cerámico / Detailing', priceARS: 165000, priceCLP: 145000 },
-    { label: 'Service Completo + Filtros', priceARS: 85000, priceCLP: 79000 },
-    { label: 'Frenos + Tren Delantero', priceARS: 110000, priceCLP: 95000 },
-  ];
-
-  TS.DELIVERY_PRESETS = ['Hoy tarde', 'Mañana', 'En 48 hs', 'A confirmar'];
-
-  TS.slugify = function (v) {
+  FT.slugify = function (v) {
     return (
-      String(v || 'tallerseguro-demo')
+      String(v || 'fichataller-demo')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'tallerseguro-demo'
+        .replace(/^-+|-+$/g, '') || 'fichataller-demo'
     );
   };
 
-  TS.parseQuery = function () {
+  FT.parseQuery = function () {
     var p = new URLSearchParams(global.location ? global.location.search : '');
     var cur = (p.get('cur') || '').toUpperCase().trim();
     return {
       n: (p.get('n') || '').trim(),
       c: (p.get('c') || '').trim(),
-      wa: (p.get('wa') || '').replace(/\D+/g, ''),
-      cur: TS.CURRENCY_CFG[cur] ? cur : '',
-      color: (p.get('color') || '').trim(),
+      wa: (p.get('wa') || p.get('tel') || '').replace(/\D+/g, ''),
+      cur: FT.CURRENCY_CFG[cur] ? cur : '',
       alias: (p.get('alias') || '').trim(),
       lic: (p.get('lic') || '').trim(),
     };
   };
 
-  TS.normalizeWhatsApp = function (raw, curCode) {
+  FT.normalizeWhatsApp = function (raw, curCode) {
     var d = String(raw || '').replace(/\D+/g, '').replace(/^0+/, '');
     if (!d) return '';
     if (curCode === 'CLP') {
@@ -189,84 +185,49 @@
     return d;
   };
 
-  TS.formatMoney = function (val, curCode) {
-    var c = TS.CURRENCY_CFG[curCode] ? curCode : 'ARS';
+  FT.formatMoney = function (val, curCode) {
+    var c = FT.CURRENCY_CFG[curCode] ? curCode : 'ARS';
     var num = Math.round(Number(val) || 0);
     if (c === 'USD') return 'USD ' + num.toLocaleString('en-US');
     if (c === 'CLP') return '$' + num.toLocaleString('es-CL') + ' CLP';
     return '$' + num.toLocaleString('es-AR');
   };
 
-  TS.getVehicleMeta = function (vehType) {
-    var norm = TS.normalizeVehicleId(vehType);
-    return (
-      TS.VEHICLE_TYPES.find(function (v) {
-        return v.id === norm;
-      }) || TS.VEHICLE_TYPES[0]
-    );
-  };
-
-  TS.getVehicleViewImg = function (vehType, viewId) {
-    var meta = TS.getVehicleMeta(vehType);
-    var v = TS.normalizeViewId(viewId);
-    return (meta.views && meta.views[v]) || meta.img;
-  };
-
-  TS.getDetailedZone = function (xPct, yPct, vehicleType) {
+  FT.getDetailedZoneForView = function (xPct, yPct, vehicleType, viewId) {
     var x = Number(xPct) || 50;
     var y = Number(yPct) || 50;
-    var meta = TS.getVehicleMeta(vehicleType);
-    var cat = meta.category;
+    var v = FT.normalizeViewId(viewId);
+    var isMoto = FT.normalizeVehicleId(vehicleType) === 'moto';
+    var isPickup = FT.normalizeVehicleId(vehicleType) === 'pickup';
 
-    if (cat === 'moto') {
-      if (y < 22) return 'Rueda Del. / Guardabarro';
-      if (y < 36) return 'Óptica / Manillar';
-      if (y < 51) return 'Tanque';
-      if (y < 70) return x < 42 ? 'Motor / Lat. Izq.' : x > 58 ? 'Motor / Lat. Der.' : 'Asiento';
-      return 'Colín / Rueda Tras.';
+    if (isMoto) {
+      if (v === 'front') return y < 42 ? 'Manillar / Espejos' : y < 65 ? 'Óptica / Cristo' : 'Rueda / Guardabarro Del.';
+      if (v === 'rear') return y < 42 ? 'Manillar / Asiento' : y < 65 ? 'Colín / Faro Trasero' : 'Rueda Trasera / Escape';
+      if (v === 'top') return y < 32 ? 'Frente / Manillar' : y < 62 ? 'Tanque / Motor' : 'Asiento / Colín';
+      return x < 34 ? 'Rueda / Horquilla Del.' : x < 64 ? 'Tanque / Cachas / Motor' : 'Colín / Escape / Rueda Tras.';
     }
 
-    if (y < 18) return x < 34 ? 'Óptica / Esquina Del. Izq.' : x > 66 ? 'Óptica / Esquina Del. Der.' : 'Paragolpes Delantero';
-    if (y < 34) return x < 30 ? 'Guardabarro Del. Izq.' : x > 70 ? 'Guardabarro Del. Der.' : 'Capot';
-    if (y < 44) return x < 28 ? 'Espejo / Pilar Izq.' : x > 72 ? 'Espejo / Pilar Der.' : 'Parabrisas';
-    if (y < 60) return x < 28 ? 'Puerta Del. Izq.' : x > 72 ? 'Puerta Del. Der.' : 'Techo';
-    if (y < 76) return x < 28 ? 'Puerta / Lat. Tras. Izq.' : x > 72 ? 'Puerta / Lat. Tras. Der.' : cat === 'pickup' ? 'Caja de Carga' : 'Techo / Luneta';
-    if (y < 88) return x < 32 ? 'Guardabarro Tras. Izq.' : x > 68 ? 'Guardabarro Tras. Der.' : cat === 'pickup' ? 'Portón Caja' : 'Baúl / Portón';
-    return x < 34 ? 'Óptica Tras. Izq.' : x > 66 ? 'Óptica Tras. Der.' : 'Paragolpes Trasero';
-  };
-
-  TS.getDetailedZoneForView = function (xPct, yPct, vehicleType, viewId) {
-    var x = Number(xPct) || 50;
-    var y = Number(yPct) || 50;
-    var v = TS.normalizeViewId(viewId);
-    if (v === 'top') {
-      return TS.getDetailedZone(x, y, vehicleType);
-    }
     if (v === 'front') {
-      if (y < 40) return x < 35 ? 'Pilar / Espejo Der.' : x > 65 ? 'Pilar / Espejo Izq.' : 'Parabrisas / Techo';
-      if (y < 56) return x < 35 ? 'Guardabarro / Pasarrueda' : x > 65 ? 'Guardabarro Lateral' : 'Capot';
-      if (y < 72) return x < 35 ? 'Óptica Del. Der.' : x > 65 ? 'Óptica Del. Izq.' : 'Parrilla Frontal';
-      return x < 35 ? 'Llanta / Esquina Paragolpes' : x > 65 ? 'Llanta / Esquina Paragolpes' : 'Paragolpes Delantero';
+      if (y < 42) return x < 30 ? 'Espejo Der.' : x > 70 ? 'Espejo Izq.' : 'Parabrisas / Techo';
+      if (y < 60) return x < 34 ? 'Guardabarro / Óptica Der.' : x > 66 ? 'Guardabarro / Óptica Izq.' : 'Capot / Parrilla';
+      return x < 34 ? 'Puntera Paragolpes Der.' : x > 66 ? 'Puntera Paragolpes Izq.' : 'Paragolpes Delantero';
     }
     if (v === 'rear') {
-      if (y < 42) return x < 32 ? 'Pilar Trasero Izq.' : x > 68 ? 'Pilar Trasero Der.' : 'Luneta / Portón Sup.';
-      if (y < 64) return x < 32 ? 'Óptica Tras. Izq.' : x > 68 ? 'Óptica Tras. Der.' : 'Baúl / Portón';
-      return x < 35 ? 'Guardabarro / Rueda Tras.' : x > 65 ? 'Guardabarro / Rueda Tras.' : 'Paragolpes Trasero';
+      if (y < 44) return 'Luneta / Techo Trasero';
+      if (y < 66) return x < 34 ? 'Faro / Guardabarro Izq.' : x > 66 ? 'Faro / Guardabarro Der.' : isPickup ? 'Portón de Caja' : 'Baúl / Portón';
+      return x < 34 ? 'Puntera Paragolpes Izq.' : x > 66 ? 'Puntera Paragolpes Der.' : 'Paragolpes Trasero';
     }
-    // side elevation
-    if (y < 42) {
-      if (x < 35) return 'Pilar A / Parabrisas';
-      if (x < 68) return 'Techo / Ventanillas';
-      return 'Pilar C / Luneta';
+    if (v === 'top') {
+      if (y < 28) return x < 34 ? 'Guardabarro Del. Izq.' : x > 66 ? 'Guardabarro Del. Der.' : 'Capot / Trompa';
+      if (y < 68) return x < 30 ? 'Lateral Izquierdo' : x > 70 ? 'Lateral Derecho' : 'Techo / Parabrisas';
+      return x < 34 ? 'Guardabarro Tras. Izq.' : x > 66 ? 'Guardabarro Tras. Der.' : isPickup ? 'Caja de Carga' : 'Baúl / Cola';
     }
-    if (y > 68) {
-      if (x < 33) return 'Llanta / Neumático Del.';
-      if (x > 67) return 'Llanta / Neumático Tras.';
-      return 'Zócalo Lateral';
-    }
-    if (x < 28) return 'Guardabarro / Trompa Del.';
-    if (x < 49) return 'Puerta Delantera';
-    if (x < 71) return 'Puerta Trasera / Lateral';
-    return 'Cuarto Trasero / Cola';
+    // side (left profile)
+    if (y < 42) return x < 38 ? 'Parabrisas / Parante' : x < 70 ? 'Techo / Ventanillas' : 'Parante Trasero';
+    if (y > 68) return x < 34 ? 'Rueda Delantera' : x > 66 ? 'Rueda Trasera' : 'Zócalo / Estribo';
+    if (x < 27) return 'Guardabarro Del. / Trompa';
+    if (x < 50) return 'Puerta Delantera';
+    if (x < 73) return isPickup ? 'Puerta Trasera' : 'Puerta Trasera / Lateral';
+    return isPickup ? 'Lateral de Caja' : 'Guardabarro Trasero';
   };
 })(window);

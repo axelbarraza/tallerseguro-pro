@@ -1,10 +1,10 @@
 {
-  "name": "TallerSeguro Pro — Actas Digitales de Recepción Vehicular",
-  "short_name": "TallerSeguro",
+  "name": "FichaTaller — Ingreso y Órdenes de Vehículos",
+  "short_name": "FichaTaller",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F6F5F1",
-  "theme_color": "#C2410C",
+  "background_color": "#F3F5F8",
+  "theme_color": "#0F172A",
   "icons": [
     {
       "src": "./assets/icon.svg",
