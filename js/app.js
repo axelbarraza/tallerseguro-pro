@@ -480,8 +480,11 @@
       $('btn-step-next').textContent = NEXT_LABELS[nextStep];
     }
 
-    if (nextStep === 1 && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
-      setTimeout(TS.Vehicle3D.resize, 25);
+    if (TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+      TS.Vehicle3D.setVisible(nextStep === 1 && state.stageMode === '3d');
+      if (nextStep === 1 && state.stageMode === '3d') {
+        setTimeout(TS.Vehicle3D.resize, 25);
+      }
     }
     if (nextStep === 4) {
       setTimeout(resizeSignatureCanvas, 30);

@@ -43,13 +43,13 @@
 
     // Orbit spherical camera state (theta=PI faces front -Z, theta=0 & phi=0.08 is top-down Front-UP)
     var camState = {
-      theta: Math.PI - 0.64,
+      theta: Math.PI - 0.68,
       phi: 1.12,
-      radius: 6.4,
-      targetTheta: Math.PI - 0.64,
+      radius: 7.8,
+      targetTheta: Math.PI - 0.68,
       targetPhi: 1.12,
-      targetRadius: 6.4,
-      targetY: 0.42,
+      targetRadius: 7.8,
+      targetY: 0.48,
     };
 
     var isVisible = true;
@@ -109,20 +109,24 @@
     }
 
     function buildMaterials() {
+      var pCol = new THREE.Color(curPaint);
+      var aCol = new THREE.Color('#D9380E');
       paintMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(curPaint),
-        metalness: 0.65,
-        roughness: 0.24,
+        color: pCol,
+        metalness: 0.72,
+        roughness: 0.2,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-        reflectivity: 0.9,
+        clearcoatRoughness: 0.05,
+        reflectivity: 0.95,
+        envMapIntensity: 1.55,
       });
       secondaryPaintMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#D9380E'),
-        metalness: 0.4,
-        roughness: 0.28,
-        clearcoat: 0.8,
-        clearcoatRoughness: 0.12,
+        color: aCol,
+        metalness: 0.48,
+        roughness: 0.24,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.08,
+        envMapIntensity: 1.35,
       });
       return {
         paint: paintMat,
@@ -353,26 +357,37 @@
         g.add(seam);
       }
 
-      // Front Grille & Dual LED Headlamps (-Z)
+      // Front Grille, License Plate & Dual LED Headlamps (-Z)
       var zFront = -cfg.L * 0.5;
       var yLight = cfg.isPickup ? 0.88 : cfg.isVan ? 0.72 : 0.6;
       var grille = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.54, 0.2, 0.08), mats.trim);
       grille.position.set(0, yLight - 0.1, zFront + 0.02);
       g.add(grille);
 
+      var frontPlate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.11, 0.04), mats.chrome);
+      frontPlate.position.set(0, yLight - 0.22, zFront + 0.03);
+      g.add(frontPlate);
+
       [-1, 1].forEach(function (side) {
-        var hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.1), mats.headLed);
+        var hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.085, 0.1), mats.headLed);
         hl.position.set(side * (cfg.W * 0.34), yLight + 0.02, zFront + 0.05);
         hl.rotation.y = side * -0.18;
         g.add(hl);
       });
 
-      // Rear LED Taillight Bar (+Z)
+      // Rear LED Taillight Bar + Chrome Dual Exhausts (+Z)
       var zRear = cfg.L * 0.5;
       var yTail = cfg.isPickup ? 0.98 : cfg.isVan ? 0.86 : 0.72;
       var tailBar = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.82, 0.065, 0.08), mats.tailLed);
       tailBar.position.set(0, yTail, zRear - 0.04);
       g.add(tailBar);
+
+      [-1, 1].forEach(function (side) {
+        var tip = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.12, 12), mats.chrome);
+        tip.rotation.x = Math.PI / 2;
+        tip.position.set(side * (cfg.W * 0.28), cfg.wheelR * 0.65, zRear - 0.02);
+        g.add(tip);
+      });
 
       // Wing Mirrors on both doors
       var mirrorY = cfg.isPickup ? 1.24 : cfg.isVan ? 1.15 : 0.96;
@@ -547,10 +562,13 @@
           ? buildMotorcycle(curType === 'enduro', mats)
           : buildFourWheelVehicle(curType, mats);
       vehicleGroup = built.group;
+      if (curType === 'moto' || curType === 'enduro') {
+        vehicleGroup.scale.setScalar(1.36);
+      }
       pickTargets = built.targets;
       scene.add(vehicleGroup);
       bbox = new THREE.Box3().setFromObject(vehicleGroup);
-      camState.targetY = curType === 'moto' || curType === 'enduro' ? 0.56 : 0.58;
+      camState.targetY = curType === 'moto' || curType === 'enduro' ? 0.72 : 0.56;
       updateCameraImmediate();
     }
 
@@ -692,13 +710,13 @@
       var envMap = buildStudioEnvMap();
       if (envMap) scene.environment = envMap;
 
-      var hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e2430, 0.85);
+      var hemi = new THREE.HemisphereLight(0xf8fafc, 0x11151d, 0.45);
       scene.add(hemi);
-      var key = new THREE.DirectionalLight(0xffffff, 1.35);
-      key.position.set(5, 8, -4);
+      var key = new THREE.DirectionalLight(0xffffff, 1.05);
+      key.position.set(5, 9, -4);
       scene.add(key);
-      var rim = new THREE.DirectionalLight(0x93c5fd, 0.7);
-      rim.position.set(-6, 4, 6);
+      var rim = new THREE.DirectionalLight(0xbfdbfe, 0.55);
+      rim.position.set(-6, 5, 6);
       scene.add(rim);
 
       camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
@@ -718,23 +736,23 @@
       if (id === 'front') {
         camState.targetTheta = Math.PI;
         camState.targetPhi = 1.24;
-        camState.targetRadius = 6.2;
+        camState.targetRadius = 7.2;
       } else if (id === 'side') {
         camState.targetTheta = Math.PI * 0.5;
         camState.targetPhi = 1.26;
-        camState.targetRadius = 6.6;
+        camState.targetRadius = 7.8;
       } else if (id === 'rear') {
         camState.targetTheta = 0;
         camState.targetPhi = 1.24;
-        camState.targetRadius = 6.2;
+        camState.targetRadius = 7.2;
       } else if (id === 'top') {
         camState.targetTheta = 0;
         camState.targetPhi = 0.06;
-        camState.targetRadius = 7.4;
+        camState.targetRadius = 8.4;
       } else {
-        camState.targetTheta = Math.PI - 0.64;
+        camState.targetTheta = Math.PI - 0.68;
         camState.targetPhi = 1.12;
-        camState.targetRadius = 6.4;
+        camState.targetRadius = 7.8;
       }
     }
 
@@ -744,11 +762,11 @@
     }
 
     function zoomBy(deltaFactor) {
-      camState.targetRadius = Math.max(3.2, Math.min(9.5, camState.targetRadius + deltaFactor));
+      camState.targetRadius = Math.max(3.4, Math.min(11.0, camState.targetRadius + deltaFactor));
     }
 
     function getZoomScale() {
-      return Number((6.4 / Math.max(3.2, camState.targetRadius)).toFixed(1));
+      return Number((7.8 / Math.max(3.4, camState.targetRadius)).toFixed(1));
     }
 
     function resetView() {
