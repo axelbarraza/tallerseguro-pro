@@ -526,76 +526,91 @@
       }
 
       if (cfg.hasTrunkSpoiler) {
-        var lip = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.66, 0.032, 0.09), mats.paint);
-        lip.position.set(0, 0.93, cfg.L * 0.43);
+        var lipU = 0.93;
+        var lipZ = (lipU - 0.5) * cfg.L;
+        var lipY = evalKeyframes(cfg.beltFrames, lipU) + 0.025;
+        var lip = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.60, 0.028, 0.08), mats.paint);
+        lip.position.set(0, lipY, lipZ);
         g.add(lip);
       }
 
-      // Roof Shark-Fin Antenna
-      var finZ = cfg.isPickup ? 0.35 : 1.05;
-      var finY = cfg.isPickup ? 1.81 : type === 'camioneta' ? 1.63 : 1.41;
-      var fin = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.075, 0.16), mats.trim);
+      // Roof Shark-Fin Antenna mathematically seated flush on curved roof
+      var finZ = cfg.isPickup ? 0.16 : type === 'camioneta' ? 0.96 : 0.42;
+      var finU = finZ / cfg.L + 0.5;
+      var finY = evalKeyframes(cfg.cabFrames, finU) + 0.028;
+      var fin = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.065, 0.14), mats.trim);
       fin.position.set(0, finY, finZ);
       fin.rotation.x = 0.25;
       g.add(fin);
 
-      // Front Grille, Chrome Bar, Plate & Dual LED Headlamps tucked cleanly inside tapered nose (-Z)
-      var zFront = -cfg.L * 0.49;
-      var grilleY = type === 'pickup' ? 0.88 : type === 'camioneta' ? 0.80 : 0.65;
-      var grille = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.36, 0.15, 0.06), mats.trim);
-      grille.position.set(0, grilleY - 0.03, zFront + 0.05);
+      // Front Grille, Chrome Bar, Plate & Dual LED Headlamps seated inside tapered nose (-Z)
+      var noseU = 0.025;
+      var noseZ = (noseU - 0.5) * cfg.L;
+      var noseTopY = evalKeyframes(cfg.beltFrames, noseU);
+      var grilleY = lerp(cfg.groundY, noseTopY, 0.52);
+      var grille = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.34, 0.14, 0.06), mats.trim);
+      grille.position.set(0, grilleY, noseZ + 0.01);
       g.add(grille);
 
-      var chromeSlats = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.32, 0.022, 0.07), mats.chrome);
-      chromeSlats.position.set(0, grilleY, zFront + 0.055);
+      var chromeSlats = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.30, 0.02, 0.068), mats.chrome);
+      chromeSlats.position.set(0, grilleY + 0.025, noseZ + 0.012);
       g.add(chromeSlats);
 
-      var plateF = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.03), mats.chrome);
-      plateF.position.set(0, grilleY - 0.14, zFront + 0.045);
+      var plateF = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.085, 0.03), mats.chrome);
+      plateF.position.set(0, lerp(cfg.groundY, noseTopY, 0.24), noseZ - 0.005);
       g.add(plateF);
 
+      var lampU = 0.045;
+      var lampZ = (lampU - 0.5) * cfg.L;
+      var lampY = lerp(cfg.groundY, evalKeyframes(cfg.beltFrames, lampU), 0.72);
       [-1, 1].forEach(function (side) {
-        var lampBox = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.075, 0.11), mats.trim);
-        lampBox.position.set(side * (cfg.W * 0.255), grilleY + 0.04, zFront + 0.14);
-        lampBox.rotation.y = side * -0.32;
+        var lampBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.058, 0.09), mats.trim);
+        lampBox.position.set(side * (cfg.W * 0.235), lampY, lampZ + 0.035);
+        lampBox.rotation.y = side * -0.34;
         g.add(lampBox);
 
-        var drl = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.024, 0.115), mats.headLed);
-        drl.position.set(side * (cfg.W * 0.255), grilleY + 0.062, zFront + 0.145);
-        drl.rotation.y = side * -0.32;
+        var drl = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.02, 0.096), mats.headLed);
+        drl.position.set(side * (cfg.W * 0.235), lampY + 0.016, lampZ + 0.038);
+        drl.rotation.y = side * -0.34;
         g.add(drl);
       });
 
-      // Rear LED Taillight Bar + Matte Diffuser + Dual Chrome Exhausts tucked cleanly into tail (+Z)
-      var zRear = cfg.L * 0.49;
-      var tailY = type === 'pickup' ? 1.04 : type === 'camioneta' ? 0.94 : 0.81;
-      var tailBar = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.64, 0.055, 0.07), mats.tailLed);
-      tailBar.position.set(0, tailY, zRear - 0.075);
+      // Rear LED Taillight Bar + Matte Diffuser + Dual Chrome Exhausts seated flush into tail (+Z)
+      var tailU = 0.968;
+      var tailZ = (tailU - 0.5) * cfg.L;
+      var tailY = lerp(cfg.groundY, evalKeyframes(cfg.beltFrames, tailU), 0.74);
+      var tailBar = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.56, 0.048, 0.07), mats.tailLed);
+      tailBar.position.set(0, tailY, tailZ - 0.035);
       g.add(tailBar);
 
-      var diffuser = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.56, 0.1, 0.07), mats.trim);
-      diffuser.position.set(0, cfg.groundY + 0.07, zRear - 0.05);
+      var diffuser = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.52, 0.095, 0.07), mats.trim);
+      diffuser.position.set(0, cfg.groundY + 0.065, cfg.L * 0.49 - 0.04);
       g.add(diffuser);
 
       [-1, 1].forEach(function (side) {
-        var tip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.11, 12), mats.chrome);
+        var tip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.1, 12), mats.chrome);
         tip.rotation.x = Math.PI / 2;
-        tip.position.set(side * (cfg.W * 0.21), cfg.groundY + 0.06, zRear - 0.035);
+        tip.position.set(side * (cfg.W * 0.20), cfg.groundY + 0.055, cfg.L * 0.49 - 0.025);
         g.add(tip);
       });
 
-      // Wing Mirrors & Flush Metallic Door Handles
+      // Wing Mirrors with short matte stalk + Flush Metallic Door Handles
+      var mirBeltY = evalKeyframes(cfg.beltFrames, cfg.mirrorZ / cfg.L + 0.5);
       [-1, 1].forEach(function (side) {
-        var mir = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.105, 0.13), mats.paint);
-        mir.position.set(side * (cfg.W * 0.51), cfg.mirrorY, cfg.mirrorZ);
-        mir.rotation.y = side * 0.15;
+        var stalk = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.032, 0.045), mats.trim);
+        stalk.position.set(side * (cfg.W * 0.43), mirBeltY + 0.025, cfg.mirrorZ);
+        g.add(stalk);
+
+        var mir = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.082, 0.11), mats.paint);
+        mir.position.set(side * (cfg.W * 0.475), mirBeltY + 0.045, cfg.mirrorZ + 0.015);
+        mir.rotation.y = side * 0.18;
         mir.userData.isBody = true;
         g.add(mir);
         targets.push(mir);
 
         [cfg.mirrorZ + 0.58, cfg.mirrorZ + 1.38].forEach(function (hz) {
-          var handle = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.028, 0.16), mats.chrome);
-          handle.position.set(side * (cfg.W * 0.505), cfg.mirrorY - 0.1, hz);
+          var handle = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.026, 0.15), mats.chrome);
+          handle.position.set(side * (cfg.W * 0.502), mirBeltY - 0.11, hz);
           g.add(handle);
         });
       });
