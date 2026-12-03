@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TallerSeguro Pro — One-Handed 4-Step Reception, Zoom/Pan Bay & Patio
+   TallerSeguro Pro — Dual 3D 360° & Cenital Inspection, Atelier UI & Patio
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -59,9 +59,12 @@
     slug: slug,
     view: 'reception',
     step: 1,
+    stageMode: '3d',
+    activeCamPreset: '3/4',
+    activePaintHex: (TS.PAINT_SWATCHES && TS.PAINT_SWATCHES[0].hex) || '#A8B1BE',
     ownerUnlocked: false,
     ownerTab: 'patio',
-    lightMode: false,
+    darkMode: false,
     vehicleType: 'sedan',
     zoom: 1,
     panX: 0,
@@ -73,6 +76,7 @@
     photos: ['', '', '', ''],
     sigHasStroke: false,
     patioSearch: '',
+    cached3dSnapshot: '',
     tenant: null,
     actas: [],
   };
@@ -83,7 +87,7 @@
       city: 'Rosario',
       whatsapp: '5493410000000',
       currency: 'ARS',
-      brandColor: '#FF4500',
+      brandColor: '#D9380E',
       alias: 'tallerseguro.mp',
       lic: '',
       pin: '1234',
@@ -138,7 +142,7 @@
 
   function applyBrand() {
     var t = state.tenant;
-    var col = t.brandColor || '#FF4500';
+    var col = t.brandColor || '#D9380E';
     document.documentElement.style.setProperty('--accent', col);
     $('header-brand-name').textContent = t.businessName;
     $('header-brand-city').textContent = t.city;
@@ -185,7 +189,17 @@
     }
   }
 
-  /* Stage Zoom & Pan Mechanics */
+  function updateZoomHudLabel() {
+    var el = $('hud-zoom-val');
+    if (!el) return;
+    if (state.stageMode === '3d' && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+      el.textContent = TS.Vehicle3D.getZoomScale().toFixed(1) + '×';
+    } else {
+      el.textContent = state.zoom.toFixed(1) + '×';
+    }
+  }
+
+  /* Cenital Pan/Zoom Mechanics */
   function clampPan() {
     var stage = $('blueprint-stage');
     if (!stage || state.zoom <= 1.01) {
@@ -195,7 +209,7 @@
     }
     var rect = stage.getBoundingClientRect();
     var maxX = ((rect.width || 360) * (state.zoom - 1)) * 0.48;
-    var maxY = ((rect.height || 396) * (state.zoom - 1)) * 0.48;
+    var maxY = ((rect.height || 392) * (state.zoom - 1)) * 0.48;
     state.panX = Math.max(-maxX, Math.min(maxX, state.panX));
     state.panY = Math.max(-maxY, Math.min(maxY, state.panY));
   }
@@ -208,11 +222,7 @@
         'translate3d(' + state.panX.toFixed(1) + 'px, ' + state.panY.toFixed(1) + 'px, 0) scale(' + state.zoom.toFixed(3) + ')';
     }
     document.documentElement.style.setProperty('--stage-zoom', String(state.zoom.toFixed(3)));
-    if ($('hud-zoom-val')) $('hud-zoom-val').textContent = state.zoom.toFixed(1) + '×';
-    var stage = $('blueprint-stage');
-    if (stage) {
-      stage.style.cursor = state.zoom > 1.02 ? 'grab' : 'crosshair';
-    }
+    updateZoomHudLabel();
   }
 
   function setZoom(nextZoom) {
@@ -230,6 +240,58 @@
     state.panX = 0;
     state.panY = 0;
     applyStageTransform();
+  }
+
+  /* 3D Camera & Paint Controls */
+  function renderCamPresets() {
+    var box = $('cam-presets-bar');
+    if (!box) return;
+    box.innerHTML = (TS.CAMERA_PRESETS || [])
+      .map(function (c) {
+        var act = c.id === state.activeCamPreset ? ' is-active' : '';
+        return '<button type="button" class="cam-btn' + act + '" data-cam-preset="' + c.id + '">' + escHtml(c.label) + '</button>';
+      })
+      .join('');
+  }
+
+  function renderPaintSwatches() {
+    var box = $('paint-swatches-bar');
+    if (!box) return;
+    box.innerHTML = (TS.PAINT_SWATCHES || [])
+      .map(function (p) {
+        var act = p.hex.toLowerCase() === state.activePaintHex.toLowerCase() ? ' is-active' : '';
+        return (
+          '<button type="button" class="paint-dot' + act + '" data-paint-hex="' + p.hex + '" ' +
+          'style="background:' + p.hex + ';" title="' + escHtml(p.label) + '" aria-label="' + escHtml(p.label) + '"></button>'
+        );
+      })
+      .join('');
+  }
+
+  function setStageMode(mode) {
+    var has3d = !!(TS.Vehicle3D && TS.Vehicle3D.isReady());
+    var nextMode = mode === '3d' && has3d ? '3d' : 'top';
+    state.stageMode = nextMode;
+
+    if ($('btn-mode-3d')) {
+      $('btn-mode-3d').classList.toggle('is-active', nextMode === '3d');
+      $('btn-mode-3d').classList.toggle('is-hidden', !has3d);
+    }
+    if ($('btn-mode-top')) $('btn-mode-top').classList.toggle('is-active', nextMode === 'top');
+
+    if ($('stage-3d-wrap')) $('stage-3d-wrap').classList.toggle('is-hidden', nextMode !== '3d');
+    if ($('vehicle-panzoom')) $('vehicle-panzoom').classList.toggle('is-hidden', nextMode !== 'top');
+    if ($('cam-presets-bar')) $('cam-presets-bar').classList.toggle('is-hidden', nextMode !== '3d');
+    if ($('paint-swatches-bar')) $('paint-swatches-bar').classList.toggle('is-hidden', nextMode !== '3d');
+
+    if (TS.Vehicle3D) TS.Vehicle3D.setVisible(nextMode === '3d');
+    if ($('hud-zone-live')) {
+      $('hud-zone-live').textContent =
+        nextMode === '3d'
+          ? 'Arrastrá para girar 360° · Tocá para marcar'
+          : 'Tocá para marcar · Zoom con rueda, pellizco o +/−';
+    }
+    updateZoomHudLabel();
   }
 
   function renderVehiclePills() {
@@ -278,6 +340,42 @@
       .join('');
   }
 
+  var last3dPinCount = -1;
+  function render3dPinsOverlay(projected) {
+    var layer = $('pins-layer-3d');
+    if (!layer) return;
+
+    if (layer.children.length !== state.pins.length || last3dPinCount !== state.pins.length) {
+      last3dPinCount = state.pins.length;
+      layer.innerHTML = state.pins
+        .map(function (pin, idx) {
+          var dt =
+            TS.DAMAGE_TYPES.find(function (d) {
+              return d.id === pin.type;
+            }) || TS.DAMAGE_TYPES[0];
+          return (
+            '<button type="button" class="damage-pin" data-pin-idx="' + idx + '" ' +
+            'style="background:' + dt.color + ';" title="Tocá para quitar #' + (idx + 1) + '">' + (idx + 1) + '</button>'
+          );
+        })
+        .join('');
+    }
+
+    for (var i = 0; i < projected.length; i++) {
+      var item = projected[i];
+      var btn = layer.children[item.idx];
+      if (!btn) continue;
+      if (!item.visible) {
+        btn.style.display = 'none';
+      } else {
+        btn.style.display = 'grid';
+        btn.style.left = item.x.toFixed(1) + 'px';
+        btn.style.top = item.y.toFixed(1) + 'px';
+        btn.classList.toggle('is-dimmed', !!item.dimmed);
+      }
+    }
+  }
+
   function renderBlueprint() {
     var meta = TS.getVehicleMeta(state.vehicleType);
     var stageImg = $('vehicle-stage-img');
@@ -286,6 +384,11 @@
     }
     if ($('hud-veh-tag')) $('hud-veh-tag').textContent = meta.specTag || meta.label.toUpperCase();
     $('pins-layer').innerHTML = renderPinsMarkup();
+
+    if (TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+      last3dPinCount = -1;
+      TS.Vehicle3D.setPins(state.pins);
+    }
 
     if ($('btn-clear-pins')) {
       $('btn-clear-pins').classList.toggle('is-hidden', state.pins.length === 0);
@@ -353,6 +456,10 @@
 
   function goToStep(stepNum) {
     var nextStep = Math.max(1, Math.min(4, Number(stepNum) || 1));
+    if (state.step === 1 && nextStep !== 1 && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+      var snap = TS.Vehicle3D.captureSnapshotDataUrl();
+      if (snap) state.cached3dSnapshot = snap;
+    }
     state.step = nextStep;
 
     for (var s = 1; s <= 4; s++) {
@@ -373,13 +480,16 @@
       $('btn-step-next').textContent = NEXT_LABELS[nextStep];
     }
 
+    if (nextStep === 1 && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+      setTimeout(TS.Vehicle3D.resize, 25);
+    }
     if (nextStep === 4) {
       setTimeout(resizeSignatureCanvas, 30);
     }
   }
 
-  function openDamageSheet(xPct, yPct, zone) {
-    state.pendingTap = { xPct: xPct, yPct: yPct, zone: zone };
+  function openDamageSheet(xPct, yPct, zone, local3d) {
+    state.pendingTap = { xPct: xPct, yPct: yPct, zone: zone, local3d: local3d || null };
     if ($('sheet-zone-label')) $('sheet-zone-label').textContent = 'Zona: ' + zone + ' — Elegí el daño';
     var sheet = $('damage-sheet');
     if (sheet) {
@@ -486,11 +596,14 @@
     });
   }
 
-  function collectCurrentActa() {
+  function collectCurrentActa(with3dSnapshot) {
     var belongings = [];
-    document.querySelectorAll('#belongings-checks input:checked').forEach(function (inp) {
-      belongings.push(inp.value);
+    var allBelongings = [];
+    document.querySelectorAll('#belongings-checks input').forEach(function (inp) {
+      allBelongings.push({ label: inp.value, checked: !!inp.checked });
+      if (inp.checked) belongings.push(inp.value);
     });
+
     var sigCanvas = $('sig-canvas');
     var sigData = '';
     if (sigCanvas && state.sigHasStroke) {
@@ -499,9 +612,16 @@
       } catch (e) {}
     }
 
+    var snap3d = state.cached3dSnapshot || '';
+    if (with3dSnapshot && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+      var freshSnap = TS.Vehicle3D.captureSnapshotDataUrl();
+      if (freshSnap && freshSnap.length > 2500) snap3d = freshSnap;
+    }
+
     return {
       code: state.actaCode,
       dateLabel: new Date().toLocaleDateString('es-AR'),
+      timeLabel: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
       vehicleType: state.vehicleType,
       patente: ($('inp-patente').value || '').trim().toUpperCase() || 'SIN PATENTE',
       modelo: ($('inp-modelo').value || '').trim() || 'Vehículo ingresado',
@@ -512,6 +632,8 @@
       pins: state.pins.slice(),
       photos: state.photos.slice(),
       belongings: belongings,
+      allBelongings: allBelongings,
+      snapshot3d: snap3d,
       workDesc: ($('inp-work-desc').value || '').trim() || 'Revisión general y diagnóstico',
       workPrice: Number($('inp-work-price').value || 0),
       signatureDataUrl: sigData,
@@ -521,7 +643,7 @@
 
   function syncLivePaper() {
     if (!$('live-acta-paper')) return;
-    var acta = collectCurrentActa();
+    var acta = collectCurrentActa(false);
     var meta = TS.getVehicleMeta(state.vehicleType);
     if ($('pv-code')) $('pv-code').textContent = acta.code;
     if ($('pv-plate')) $('pv-plate').textContent = acta.patente === 'SIN PATENTE' ? '—' : acta.patente;
@@ -592,7 +714,7 @@
   }
 
   function updateWaHref() {
-    var acta = collectCurrentActa();
+    var acta = collectCurrentActa(false);
     $('btn-wa-acta').href = buildWhatsAppActaHref(acta);
     syncLivePaper();
   }
@@ -669,13 +791,13 @@
         $('cfg-city').value = state.tenant.city;
         $('cfg-wa').value = state.tenant.whatsapp;
         $('cfg-cur').value = state.tenant.currency;
-        $('cfg-color').value = state.tenant.brandColor || '#FF4500';
+        $('cfg-color').value = state.tenant.brandColor || '#D9380E';
         $('cfg-legal').value = state.tenant.legalClause || '';
       }
     }
   }
 
-  function setupStageZoomPanAndTap() {
+  function setupStageDualInteraction() {
     var stage = $('blueprint-stage');
     var canvasBox = $('vehicle-canvas-box');
     if (!stage || !canvasBox) return;
@@ -687,71 +809,133 @@
       return { xPct: xPct, yPct: yPct };
     }
 
-    function updateLiveZoneHint(clientX, clientY) {
+    function updateCenitalZoneHint(clientX, clientY) {
       var hint = $('hud-zone-live');
       if (!hint) return;
       var rect = canvasBox.getBoundingClientRect();
       if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return;
       var coords = getCanvasRelCoords(clientX, clientY);
-      var zone = TS.getDetailedZone(coords.xPct, coords.yPct, state.vehicleType);
-      hint.textContent = 'Zona: ' + zone;
+      hint.textContent = 'Zona: ' + TS.getDetailedZone(coords.xPct, coords.yPct, state.vehicleType);
     }
 
-    // Zoom HUD Buttons
+    // Mode Switch (3D 360° vs Cenital)
+    document.querySelectorAll('[data-stage-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        sfx('toggle');
+        setStageMode(btn.getAttribute('data-stage-mode'));
+      });
+    });
+
+    // Camera Presets & Paint Swatches (3D Mode)
+    if ($('cam-presets-bar')) {
+      $('cam-presets-bar').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-cam-preset]');
+        if (!btn) return;
+        e.stopPropagation();
+        sfx('click');
+        state.activeCamPreset = btn.getAttribute('data-cam-preset');
+        renderCamPresets();
+        if (TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+          TS.Vehicle3D.setPreset(state.activeCamPreset);
+          updateZoomHudLabel();
+        }
+      });
+    }
+
+    if ($('paint-swatches-bar')) {
+      $('paint-swatches-bar').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-paint-hex]');
+        if (!btn) return;
+        e.stopPropagation();
+        sfx('tick');
+        state.activePaintHex = btn.getAttribute('data-paint-hex');
+        renderPaintSwatches();
+        if (TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+          TS.Vehicle3D.setPaint(state.activePaintHex);
+        }
+      });
+    }
+
+    // Shared Zoom HUD Buttons (+, -, 1:1)
     if ($('btn-zoom-in')) {
       $('btn-zoom-in').addEventListener('click', function (e) {
         e.stopPropagation();
         sfx('tick');
-        setZoom(state.zoom + 0.5);
+        if (state.stageMode === '3d' && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+          TS.Vehicle3D.zoomBy(-0.9);
+          updateZoomHudLabel();
+        } else {
+          setZoom(state.zoom + 0.5);
+        }
       });
     }
     if ($('btn-zoom-out')) {
       $('btn-zoom-out').addEventListener('click', function (e) {
         e.stopPropagation();
         sfx('tick');
-        setZoom(state.zoom - 0.5);
+        if (state.stageMode === '3d' && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+          TS.Vehicle3D.zoomBy(0.9);
+          updateZoomHudLabel();
+        } else {
+          setZoom(state.zoom - 0.5);
+        }
       });
     }
     if ($('btn-zoom-reset')) {
       $('btn-zoom-reset').addEventListener('click', function (e) {
         e.stopPropagation();
         sfx('click');
-        resetZoom();
+        if (state.stageMode === '3d' && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+          state.activeCamPreset = '3/4';
+          renderCamPresets();
+          TS.Vehicle3D.resetView();
+          updateZoomHudLabel();
+        } else {
+          resetZoom();
+        }
       });
     }
 
-    // Wheel Zoom on Stage
+    // Wheel Zoom (both 3D and Cenital)
     stage.addEventListener(
       'wheel',
       function (e) {
         e.preventDefault();
-        var delta = e.deltaY < 0 ? 0.35 : -0.35;
-        setZoom(state.zoom + delta);
+        if (state.stageMode === '3d' && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+          TS.Vehicle3D.zoomBy(e.deltaY > 0 ? 0.55 : -0.55);
+          updateZoomHudLabel();
+        } else {
+          setZoom(state.zoom + (e.deltaY < 0 ? 0.35 : -0.35));
+        }
       },
       { passive: false }
     );
 
-    stage.addEventListener('dblclick', function (e) {
-      if (e.target.closest('.zoom-controls') || e.target.closest('[data-pin-idx]')) return;
-      sfx('click');
-      if (state.zoom > 1.05) resetZoom();
-      else setZoom(2.0);
-    });
-
-    // Hover Zone Telemetry
     stage.addEventListener('mousemove', function (e) {
-      updateLiveZoneHint(e.clientX, e.clientY);
+      if (state.stageMode === 'top') {
+        updateCenitalZoneHint(e.clientX, e.clientY);
+      } else if (TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+        TS.Vehicle3D.hoverAtClient(e.clientX, e.clientY);
+      }
     });
 
-    // Unified Pointer Drag-Pan vs Tap-Pin (Mouse & 1-Finger Touch)
+    function isUiOverlay(target) {
+      return !!(
+        target &&
+        target.closest &&
+        (target.closest('.zoom-controls') ||
+          target.closest('.stage-hud-top') ||
+          target.closest('.stage-hud-bottom'))
+      );
+    }
+
     var dragState = null;
     var suppressNextClick = false;
     var pinchState = null;
 
     function handleTapAt(clientX, clientY, target) {
-      if (target && (target.closest('.zoom-controls') || target.closest('.stage-hud-top') || target.closest('.stage-hud-bottom'))) {
-        return;
-      }
+      if (isUiOverlay(target)) return;
       var pinBtn = target && target.closest ? target.closest('[data-pin-idx]') : null;
       if (pinBtn) {
         sfx('click');
@@ -760,17 +944,31 @@
         updateWaHref();
         return;
       }
+
+      if (state.stageMode === '3d' && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+        var picked = TS.Vehicle3D.pickAtClient(clientX, clientY);
+        if (!picked) {
+          showToast('Tocá directamente sobre la carrocería del vehículo.');
+          return;
+        }
+        sfx('click');
+        openDamageSheet(picked.xPct, picked.yPct, picked.zone, picked.local3d);
+        return;
+      }
+
       var coords = getCanvasRelCoords(clientX, clientY);
       var zone = TS.getDetailedZone(coords.xPct, coords.yPct, state.vehicleType);
       sfx('click');
-      openDamageSheet(coords.xPct, coords.yPct, zone);
+      openDamageSheet(coords.xPct, coords.yPct, zone, null);
     }
 
     stage.addEventListener('mousedown', function (e) {
-      if (e.button !== 0 || e.target.closest('.zoom-controls') || e.target.closest('[data-pin-idx]')) return;
+      if (e.button !== 0 || isUiOverlay(e.target) || e.target.closest('[data-pin-idx]')) return;
       dragState = {
         startX: e.clientX,
         startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
         basePanX: state.panX,
         basePanY: state.panY,
         moved: 0,
@@ -779,22 +977,32 @@
 
     window.addEventListener('mousemove', function (e) {
       if (!dragState) return;
-      var dx = e.clientX - dragState.startX;
-      var dy = e.clientY - dragState.startY;
-      dragState.moved = Math.hypot(dx, dy);
-      if (state.zoom > 1.02 && dragState.moved >= 4) {
-        state.panX = dragState.basePanX + dx;
-        state.panY = dragState.basePanY + dy;
+      var dxTotal = e.clientX - dragState.startX;
+      var dyTotal = e.clientY - dragState.startY;
+      var dxStep = e.clientX - dragState.lastX;
+      var dyStep = e.clientY - dragState.lastY;
+      dragState.lastX = e.clientX;
+      dragState.lastY = e.clientY;
+      dragState.moved = Math.hypot(dxTotal, dyTotal);
+
+      if (state.stageMode === '3d' && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+        if (dragState.moved >= 3) {
+          TS.Vehicle3D.orbitBy(-dxStep * 0.011, -dyStep * 0.0085);
+        }
+      } else if (state.zoom > 1.02 && dragState.moved >= 4) {
+        state.panX = dragState.basePanX + dxTotal;
+        state.panY = dragState.basePanY + dyTotal;
         applyStageTransform();
       }
     });
 
-    window.addEventListener('mouseup', function (e) {
+    window.addEventListener('mouseup', function () {
       if (!dragState) return;
       var moved = dragState.moved;
-      var isZoomed = state.zoom > 1.02;
+      var shouldSuppress =
+        moved >= 7 && (state.stageMode === '3d' || state.zoom > 1.02);
       dragState = null;
-      if (moved >= 8 && isZoomed) {
+      if (shouldSuppress) {
         suppressNextClick = true;
         setTimeout(function () {
           suppressNextClick = false;
@@ -810,7 +1018,6 @@
       handleTapAt(e.clientX, e.clientY, e.target);
     });
 
-    // Mobile Touch: 2-Finger Pinch-to-Zoom & 1-Finger Pan when Zoomed
     function touchDist(t1, t2) {
       return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
     }
@@ -818,7 +1025,7 @@
     stage.addEventListener(
       'touchstart',
       function (e) {
-        if (e.target.closest('.zoom-controls')) return;
+        if (isUiOverlay(e.target)) return;
         if (e.touches.length === 2) {
           dragState = null;
           pinchState = {
@@ -828,10 +1035,12 @@
         } else if (e.touches.length === 1) {
           pinchState = null;
           var t = e.touches[0];
-          updateLiveZoneHint(t.clientX, t.clientY);
+          if (state.stageMode === 'top') updateCenitalZoneHint(t.clientX, t.clientY);
           dragState = {
             startX: t.clientX,
             startY: t.clientY,
+            lastX: t.clientX,
+            lastY: t.clientY,
             basePanX: state.panX,
             basePanY: state.panY,
             moved: 0,
@@ -848,19 +1057,36 @@
           e.preventDefault();
           var d = touchDist(e.touches[0], e.touches[1]);
           if (pinchState.startDist > 10) {
-            setZoom(pinchState.startZoom * (d / pinchState.startDist));
+            if (state.stageMode === '3d' && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+              var delta = (pinchState.startDist - d) * 0.015;
+              pinchState.startDist = d;
+              TS.Vehicle3D.zoomBy(delta);
+              updateZoomHudLabel();
+            } else {
+              setZoom(pinchState.startZoom * (d / pinchState.startDist));
+            }
           }
           return;
         }
         if (e.touches.length === 1 && dragState) {
           var t = e.touches[0];
-          var dx = t.clientX - dragState.startX;
-          var dy = t.clientY - dragState.startY;
-          dragState.moved = Math.hypot(dx, dy);
-          if (state.zoom > 1.02 && dragState.moved >= 5) {
+          var dxTotal = t.clientX - dragState.startX;
+          var dyTotal = t.clientY - dragState.startY;
+          var dxStep = t.clientX - dragState.lastX;
+          var dyStep = t.clientY - dragState.lastY;
+          dragState.lastX = t.clientX;
+          dragState.lastY = t.clientY;
+          dragState.moved = Math.hypot(dxTotal, dyTotal);
+
+          if (state.stageMode === '3d' && TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+            if (dragState.moved >= 4) {
+              e.preventDefault();
+              TS.Vehicle3D.orbitBy(-dxStep * 0.012, -dyStep * 0.009);
+            }
+          } else if (state.zoom > 1.02 && dragState.moved >= 5) {
             e.preventDefault();
-            state.panX = dragState.basePanX + dx;
-            state.panY = dragState.basePanY + dy;
+            state.panX = dragState.basePanX + dxTotal;
+            state.panY = dragState.basePanY + dyTotal;
             applyStageTransform();
           }
         }
@@ -872,9 +1098,10 @@
       if (e.touches.length < 2) pinchState = null;
       if (e.touches.length === 0 && dragState) {
         var moved = dragState.moved;
-        var isZoomed = state.zoom > 1.02;
+        var shouldSuppress =
+          moved >= 7 && (state.stageMode === '3d' || state.zoom > 1.02);
         dragState = null;
-        if (moved >= 8 && isZoomed) {
+        if (shouldSuppress) {
           suppressNextClick = true;
           setTimeout(function () {
             suppressNextClick = false;
@@ -896,13 +1123,12 @@
 
     $('btn-theme-toggle').addEventListener('click', function () {
       sfx('toggle');
-      state.lightMode = !state.lightMode;
-      document.body.classList.toggle('theme-light', state.lightMode);
-      document.documentElement.setAttribute('data-theme', state.lightMode ? 'light' : 'dark');
-      $('btn-theme-toggle').textContent = state.lightMode ? '☾' : '☀';
+      state.darkMode = !state.darkMode;
+      document.body.classList.toggle('theme-dark', state.darkMode);
+      document.documentElement.setAttribute('data-theme', state.darkMode ? 'dark' : 'light');
+      $('btn-theme-toggle').textContent = state.darkMode ? '☀' : '☾';
     });
 
-    /* Step Wizard Pills & Buttons */
     document.querySelectorAll('[data-step-btn]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         sfx('click');
@@ -922,19 +1148,22 @@
       });
     }
 
-    /* 7-Model Vehicle Selector */
     $('veh-type-pills').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-veh]');
       if (!btn) return;
       sfx('click');
       state.vehicleType = btn.getAttribute('data-veh');
       resetZoom();
+      if (TS.Vehicle3D && TS.Vehicle3D.isReady()) {
+        TS.Vehicle3D.setVehicle(state.vehicleType);
+        TS.Vehicle3D.setPaint(state.activePaintHex);
+      }
       renderVehiclePills();
       renderQuickModelChips();
       renderBlueprint();
+      updateZoomHudLabel();
     });
 
-    /* Quick Model Chips in Step 3 */
     if ($('model-quick-chips')) {
       $('model-quick-chips').addEventListener('click', function (e) {
         var chip = e.target.closest('[data-model-chip]');
@@ -945,7 +1174,7 @@
       });
     }
 
-    setupStageZoomPanAndTap();
+    setupStageDualInteraction();
 
     $('dmg-type-pills').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-dmg]');
@@ -954,6 +1183,7 @@
       state.pins.push({
         xPct: state.pendingTap.xPct,
         yPct: state.pendingTap.yPct,
+        local3d: state.pendingTap.local3d || null,
         type: btn.getAttribute('data-dmg'),
         zone: state.pendingTap.zone,
       });
@@ -985,7 +1215,6 @@
       updateWaHref();
     });
 
-    /* Photos (4 real slots + photorealistic workshop demo photos) */
     $('photos-grid-4').addEventListener('change', function (e) {
       var inp = e.target.closest('[data-photo-file]');
       if (!inp || !inp.files || !inp.files[0]) return;
@@ -1006,7 +1235,6 @@
       showToast('4 fotos reales de taller cargadas.');
     });
 
-    /* Step 3 Telemetry Inputs */
     $('btn-km-minus').addEventListener('click', function () {
       sfx('tick');
       $('inp-km').value = String(Math.max(0, Number($('inp-km').value || 0) - 1000));
@@ -1031,7 +1259,6 @@
       if ($('belongings-count')) $('belongings-count').textContent = String(getCheckedBelongingsCount());
     });
 
-    /* Step 4 Presets & Save PDF */
     $('work-presets-pills').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-preset]');
       if (!btn) return;
@@ -1045,18 +1272,17 @@
 
     $('btn-save-acta').addEventListener('click', function () {
       sfx('stamp');
-      var acta = collectCurrentActa();
+      var acta = collectCurrentActa(true);
       state.actas.unshift(acta);
       saveActas();
       updateWaHref();
       var pdfName = TS.exportActaPdf(acta, state.tenant);
-      showToast('Acta guardada y PDF descargado: ' + pdfName);
+      showToast('Acta emitida y PDF descargado: ' + pdfName);
       state.actaCode = randomActaCode();
       $('acta-code-display').textContent = state.actaCode;
       syncLivePaper();
     });
 
-    /* Owner Patio Panel */
     $('btn-open-owner').addEventListener('click', function () {
       sfx('click');
       state.view = state.view === 'owner' ? 'reception' : 'owner';
@@ -1127,7 +1353,7 @@
       state.tenant.city = $('cfg-city').value.trim() || state.tenant.city;
       state.tenant.whatsapp = $('cfg-wa').value.replace(/\D+/g, '') || state.tenant.whatsapp;
       state.tenant.currency = $('cfg-cur').value || 'ARS';
-      state.tenant.brandColor = $('cfg-color').value || '#FF4500';
+      state.tenant.brandColor = $('cfg-color').value || '#D9380E';
       state.tenant.legalClause = $('cfg-legal').value.trim() || state.tenant.legalClause;
       saveTenant();
       applyBrand();
@@ -1164,13 +1390,32 @@
     updateSoundButtonLabel();
     renderVehiclePills();
     renderQuickModelChips();
+    renderCamPresets();
+    renderPaintSwatches();
     renderDamageSheetPills();
+    setupSignaturePad();
+    bindEvents();
+
+    var webglOk = false;
+    if (TS.Vehicle3D && $('vehicle-3d-canvas')) {
+      webglOk = TS.Vehicle3D.init({
+        canvas: $('vehicle-3d-canvas'),
+        onProjectPins: render3dPinsOverlay,
+        onHoverZone: function (zone) {
+          if (state.stageMode === '3d' && $('hud-zone-live')) {
+            $('hud-zone-live').textContent = zone
+              ? 'Zona 3D: ' + zone
+              : 'Arrastrá para girar 360° · Tocá para marcar';
+          }
+        },
+      });
+    }
+
     renderBlueprint();
     renderPhotosGrid();
     renderChecklistAndPresets();
     applyStageTransform();
-    setupSignaturePad();
-    bindEvents();
+    setStageMode(webglOk ? '3d' : 'top');
     updateFuelGauge($('inp-fuel') ? $('inp-fuel').value : 50);
     goToStep(1);
     updateWaHref();
