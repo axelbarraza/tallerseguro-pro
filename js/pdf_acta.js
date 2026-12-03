@@ -11,9 +11,10 @@
     var txt = String(str || '')
       .replace(/[—–]/g, '-')
       .replace(/[•·]/g, '·')
+      .replace(/[◄►]/g, '')
       .trim();
     if (maxLen && txt.length > maxLen) {
-      return txt.slice(0, maxLen - 1) + '…';
+      return txt.slice(0, maxLen - 3) + '...';
     }
     return txt;
   }
@@ -107,7 +108,7 @@
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(5.8);
     doc.setTextColor(120, 130, 145);
-    doc.text('PLANTA SUPERIOR (FRENTE ◄  ► ATRÁS)', x + 4, midY + 4.4);
+    doc.text('PLANTA SUPERIOR (IZQ: FRENTE  |  DER: ATRÁS)', x + 4, midY + 4.4);
 
     var tx = x + 12;
     var ty = midY + 7.5;
@@ -319,7 +320,15 @@
     doc.text(cleanText(kmLabel + '   |   Combustible: ' + fuelLabel, 44), 17, gY + rowH * 2 + 7.7);
 
     var billTxt = order.billingMode === 'seguro' ? 'Seguro: ' + (order.insurer || 'A confirmar') : 'Particular';
-    doc.text(cleanText(billTxt + '   |   Entrega: ' + (order.deliveryEta || 'A confirmar'), 46), 108, gY + rowH * 2 + 7.7);
+    var billFull = cleanText(billTxt + '   |   Entrega: ' + (order.deliveryEta || 'A confirmar'));
+    doc.setFontSize(billFull.length > 46 ? 7.4 : 9);
+    var billLines = doc.splitTextToSize(billFull, 86).slice(0, 2);
+    if (billLines.length > 1) {
+      doc.text(billLines, 108, gY + rowH * 2 + 6.2);
+    } else {
+      doc.text(billLines[0] || '', 108, gY + rowH * 2 + 7.7);
+    }
+    doc.setFontSize(9);
 
     // =========================================================================
     // SECCIÓN 2 — CROQUIS TÉCNICO LIMPIO + TABLA DE DETALLES PREEXISTENTES
@@ -371,8 +380,8 @@
         doc.setTextColor(15, 23, 42);
         doc.text(String(i + 1), tx0 + 2.5, curRowY + 3.8);
         doc.setFont('helvetica', 'normal');
-        doc.text(cleanText(vwName + ' · ' + (p.zone || ''), 26), tx0 + 8.5, curRowY + 3.8);
-        doc.text(cleanText(descFull, 34), tx0 + 52, curRowY + 3.8);
+        doc.text(cleanText(vwName + ' · ' + (p.zone || ''), 30), tx0 + 8.5, curRowY + 3.8);
+        doc.text(cleanText(descFull, 48), tx0 + 54, curRowY + 3.8);
         curRowY += 5.4;
       }
       if (pins.length > 7) {
