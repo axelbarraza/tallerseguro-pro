@@ -833,8 +833,7 @@
     if (!stage || !canvasBox) return;
 
     function getCanvasRelCoords(clientX, clientY) {
-      var imgEl = $('vehicle-stage-img');
-      var rect = (imgEl && imgEl.getBoundingClientRect().width > 20) ? imgEl.getBoundingClientRect() : canvasBox.getBoundingClientRect();
+      var rect = canvasBox.getBoundingClientRect();
       var xPct = Math.max(4, Math.min(96, ((clientX - rect.left) / (rect.width || 1)) * 100));
       var yPct = Math.max(4, Math.min(96, ((clientY - rect.top) / (rect.height || 1)) * 100));
       return { xPct: xPct, yPct: yPct };
