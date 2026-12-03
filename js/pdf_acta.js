@@ -400,11 +400,11 @@
           }) || TS.DAMAGE_TYPES[0];
         doc.setDrawColor(222, 226, 232);
         doc.rect(tblX, rowY, tblW, 5.2, 'D');
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(7.2); doc.setTextColor(17, 19, 23);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(6.8); doc.setTextColor(17, 19, 23);
         doc.text(String(i + 1), tblX + 2.5, rowY + 3.7);
         doc.setFont('helvetica', 'normal');
-        doc.text(cleanPdfText(dt.label, has3dSnap ? 17 : 26), tblX + 8.5, rowY + 3.7);
-        doc.text(cleanPdfText(pins[i].zone || '-', has3dSnap ? 18 : 28), tblX + tblW * 0.54, rowY + 3.7);
+        doc.text(cleanPdfText(dt.label, has3dSnap ? 21 : 28), tblX + 8.0, rowY + 3.7);
+        doc.text(cleanPdfText(pins[i].zone || '-', has3dSnap ? 22 : 30), tblX + tblW * 0.54, rowY + 3.7);
         rowY += 5.2;
       }
       if (pins.length > 9) {
@@ -460,9 +460,9 @@
     if (acta.dashWarning) notesList.push('Testigo encendido en tablero al ingreso (Check/ABS)');
     if (notesList.length) {
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7);
+      doc.setFontSize(6.9);
       doc.setTextColor(accent[0], accent[1], accent[2]);
-      doc.text(cleanPdfText('OBS. ESTADO: ' + notesList.join('  |  '), 82), tblX, invY + 26.5);
+      doc.text(doc.splitTextToSize(cleanPdfText('OBS. ESTADO: ' + notesList.join('  |  ')), 118), tblX, invY + 24.8);
     }
 
     // =========================================================================

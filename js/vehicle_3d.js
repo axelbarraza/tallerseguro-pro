@@ -526,8 +526,8 @@
       }
 
       if (cfg.hasTrunkSpoiler) {
-        var lip = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.76, 0.035, 0.1), mats.paint);
-        lip.position.set(0, 0.96, cfg.L * 0.46);
+        var lip = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.66, 0.032, 0.09), mats.paint);
+        lip.position.set(0, 0.93, cfg.L * 0.43);
         g.add(lip);
       }
 
@@ -539,48 +539,48 @@
       fin.rotation.x = 0.25;
       g.add(fin);
 
-      // Front Grille, Chrome Bar, Plate & Dual LED Headlamps (-Z)
+      // Front Grille, Chrome Bar, Plate & Dual LED Headlamps tucked cleanly inside tapered nose (-Z)
       var zFront = -cfg.L * 0.49;
-      var grilleY = type === 'pickup' ? 0.92 : type === 'camioneta' ? 0.84 : 0.68;
-      var grille = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.52, 0.21, 0.07), mats.trim);
-      grille.position.set(0, grilleY - 0.04, zFront + 0.03);
+      var grilleY = type === 'pickup' ? 0.88 : type === 'camioneta' ? 0.80 : 0.65;
+      var grille = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.36, 0.15, 0.06), mats.trim);
+      grille.position.set(0, grilleY - 0.03, zFront + 0.05);
       g.add(grille);
 
-      var chromeSlats = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.48, 0.025, 0.08), mats.chrome);
-      chromeSlats.position.set(0, grilleY + 0.01, zFront + 0.035);
+      var chromeSlats = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.32, 0.022, 0.07), mats.chrome);
+      chromeSlats.position.set(0, grilleY, zFront + 0.055);
       g.add(chromeSlats);
 
-      var plateF = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.03), mats.chrome);
-      plateF.position.set(0, grilleY - 0.18, zFront + 0.02);
+      var plateF = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.03), mats.chrome);
+      plateF.position.set(0, grilleY - 0.14, zFront + 0.045);
       g.add(plateF);
 
       [-1, 1].forEach(function (side) {
-        var lampBox = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.095, 0.12), mats.trim);
-        lampBox.position.set(side * (cfg.W * 0.33), grilleY + 0.04, zFront + 0.08);
-        lampBox.rotation.y = side * -0.22;
+        var lampBox = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.075, 0.11), mats.trim);
+        lampBox.position.set(side * (cfg.W * 0.255), grilleY + 0.04, zFront + 0.14);
+        lampBox.rotation.y = side * -0.32;
         g.add(lampBox);
 
-        var drl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.028, 0.13), mats.headLed);
-        drl.position.set(side * (cfg.W * 0.33), grilleY + 0.07, zFront + 0.085);
-        drl.rotation.y = side * -0.22;
+        var drl = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.024, 0.115), mats.headLed);
+        drl.position.set(side * (cfg.W * 0.255), grilleY + 0.062, zFront + 0.145);
+        drl.rotation.y = side * -0.32;
         g.add(drl);
       });
 
-      // Rear LED Taillight Bar + Matte Diffuser + Dual Chrome Exhausts (+Z)
+      // Rear LED Taillight Bar + Matte Diffuser + Dual Chrome Exhausts tucked cleanly into tail (+Z)
       var zRear = cfg.L * 0.49;
-      var tailY = type === 'pickup' ? 1.06 : type === 'camioneta' ? 0.98 : 0.85;
-      var tailBar = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.82, 0.065, 0.08), mats.tailLed);
-      tailBar.position.set(0, tailY, zRear - 0.03);
+      var tailY = type === 'pickup' ? 1.04 : type === 'camioneta' ? 0.94 : 0.81;
+      var tailBar = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.64, 0.055, 0.07), mats.tailLed);
+      tailBar.position.set(0, tailY, zRear - 0.075);
       g.add(tailBar);
 
-      var diffuser = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.72, 0.12, 0.08), mats.trim);
-      diffuser.position.set(0, cfg.groundY + 0.07, zRear - 0.02);
+      var diffuser = new THREE.Mesh(new THREE.BoxGeometry(cfg.W * 0.56, 0.1, 0.07), mats.trim);
+      diffuser.position.set(0, cfg.groundY + 0.07, zRear - 0.05);
       g.add(diffuser);
 
       [-1, 1].forEach(function (side) {
-        var tip = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.12, 12), mats.chrome);
+        var tip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.11, 12), mats.chrome);
         tip.rotation.x = Math.PI / 2;
-        tip.position.set(side * (cfg.W * 0.27), cfg.groundY + 0.06, zRear - 0.01);
+        tip.position.set(side * (cfg.W * 0.21), cfg.groundY + 0.06, zRear - 0.035);
         g.add(tip);
       });
 
