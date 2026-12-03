@@ -1,104 +1,86 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TallerSeguro Pro — Recepción 3D &amp; Acta Técnica Digital</title>
+  <title>TallerSeguro Pro — Recepción Vehicular &amp; Acta Digital</title>
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <!-- White-Label Architectural Calibration Boot Splash (0.65s) -->
-  <div id="boot-splash" class="boot-splash" role="status" aria-label="Iniciando recepción digital">
-    <div class="boot-card">
-      <div class="boot-pill"><span class="boot-dot"></span>RECEPCIÓN 360° · ACTA DIGITAL</div>
+  <!-- Architectural Showroom Boot Frame (0.45s) -->
+  <div id="boot-splash" class="boot-splash" role="status" aria-label="Iniciando recepción vehicular">
+    <div class="boot-frame">
+      <span class="boot-kicker mono">RECEPCIÓN TÉCNICA</span>
       <div id="boot-brand-label" class="boot-title">Mecánica &amp; Detailing</div>
-      <div class="boot-bar"><span></span></div>
-      <div class="boot-sub">INSPECCIÓN 3D · ORDEN FORMAL A4 · WHATSAPP</div>
+      <div class="boot-progress"><span></span></div>
     </div>
   </div>
 
-  <!-- Editorial Atelier Topbar -->
+  <!-- Clean Dark Automotive Topbar -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-wrap">
-        <div class="brand-logo-box">
+        <div class="brand-mark">
           <img id="header-logo-img" alt="Logo del taller" class="is-hidden" />
-          <svg id="header-logo-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+          <svg id="header-logo-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7" />
-            <circle cx="12" cy="12" r="4.2" />
-            <path d="M12 7.8v2M12 14.2v2M7.8 12h2M14.2 12h2" />
+            <circle cx="12" cy="12" r="3.6" />
           </svg>
         </div>
         <div class="brand-info">
           <h1 class="brand-name" id="header-brand-name">Mecánica &amp; Detailing Integral</h1>
-          <div class="brand-meta">
-            <span id="header-brand-city">Rosario</span>
-            <span>·</span>
-            <span class="badge-cur" id="header-brand-cur">ARS</span>
-            <span class="badge-deposit" id="lbl-deposit-badge">Orden digital · Seña</span>
-          </div>
+          <div class="brand-city mono" id="header-brand-city">ROSARIO</div>
         </div>
       </div>
 
-      <div class="topbar-actions">
-        <button type="button" id="btn-sound-toggle" class="icon-btn" title="Sonido táctil" aria-label="Sonido táctil">🔊</button>
-        <button type="button" id="btn-theme-toggle" class="icon-btn" title="Cambiar modo Oscuro / Claro" aria-label="Cambiar tema">☾</button>
-        <button type="button" id="btn-open-owner" class="btn btn-sm btn-ghost-atelier">Panel Patio</button>
-      </div>
+      <nav class="topbar-nav" aria-label="Navegación principal">
+        <button type="button" id="btn-nav-reception" class="nav-link is-active">RECEPCIÓN</button>
+        <button type="button" id="btn-open-owner" class="nav-link">PATIO</button>
+      </nav>
     </div>
   </header>
 
   <main class="studio-shell">
     <!-- ================================================================
-         1. VISTA RECEPCIÓN GUIADA (4 PASOS) + LIVE CONCESIONARIA A4
+         1. RECEPCIÓN MULTI-ÁNGULO (4 PASOS) + ACTA OFICIAL A4 EN VIVO
          ================================================================ -->
     <section id="reception-view" class="studio-grid">
       <div class="app-stage">
         <div class="wizard-header">
           <div id="progress-steps-bar" class="step-pills" role="tablist" aria-label="Pasos de recepción">
-            <button type="button" class="step-pill is-current" data-step-btn="1"><span class="step-num">1</span>3D / Daños</button>
-            <button type="button" class="step-pill" data-step-btn="2"><span class="step-num">2</span>Fotos</button>
-            <button type="button" class="step-pill" data-step-btn="3"><span class="step-num">3</span>Datos</button>
-            <button type="button" class="step-pill" data-step-btn="4"><span class="step-num">4</span>Firma</button>
+            <button type="button" class="step-pill is-current" data-step-btn="1"><span class="step-num mono">01</span>DAÑOS</button>
+            <button type="button" class="step-pill" data-step-btn="2"><span class="step-num mono">02</span>FOTOS</button>
+            <button type="button" class="step-pill" data-step-btn="3"><span class="step-num mono">03</span>DATOS</button>
+            <button type="button" class="step-pill" data-step-btn="4"><span class="step-num mono">04</span>FIRMA</button>
           </div>
           <div class="acta-badge mono" id="acta-code-display">TS-1042</div>
         </div>
 
-        <!-- STEP 1: INTERACTIVE 3D 360° TURNTABLE + CENITAL REAL PHOTO -->
+        <!-- STEP 1: MULTI-ANGLE STUDIO PHOTO INSPECTION (ARRIBA / FRENTE / COSTADO / ATRÁS) -->
         <div id="step-panel-1" class="step-panel is-active">
           <div class="stage-meta-strip">
             <span id="hud-veh-tag" class="veh-spec-label mono">AUTO · CRONOS / COROLLA / 208 / ONIX</span>
             <button type="button" id="btn-clear-pins" class="link-btn is-hidden">Limpiar marcas</button>
           </div>
 
-          <div id="blueprint-stage" class="blueprint-stage" title="Arrastrá para girar 360° · Tocá el vehículo para marcar daño">
-            <div class="bay-grid-bg" aria-hidden="true"></div>
+          <div id="blueprint-stage" class="blueprint-stage" title="Tocá sobre la fotografía para marcar un detalle">
+            <span class="frame-accent-corner" aria-hidden="true"></span>
 
             <div class="stage-hud-top">
-              <div class="view-mode-switch" role="group" aria-label="Modo de vista del vehículo">
-                <button type="button" id="btn-mode-3d" class="mode-btn is-active" data-stage-mode="3d">3D 360°</button>
-                <button type="button" id="btn-mode-top" class="mode-btn" data-stage-mode="top">Cenital</button>
-              </div>
-              <span id="hud-zoom-val" class="hud-chip hud-zoom mono">1.0×</span>
+              <span id="hud-angle-label" class="hud-angle-chip mono">VISTA · ARRIBA</span>
+              <span id="hud-zoom-val" class="hud-zoom mono">1.0×</span>
             </div>
 
-            <div id="stage-3d-wrap" class="stage-3d-wrap">
-              <canvas id="vehicle-3d-canvas"></canvas>
-              <div id="pins-layer-3d" class="pins-layer"></div>
-            </div>
-
-            <div id="vehicle-panzoom" class="vehicle-panzoom is-hidden">
+            <div id="vehicle-panzoom" class="vehicle-panzoom">
               <div id="vehicle-canvas-box" class="vehicle-canvas-box">
-                <span class="orient-tag orient-top">FRENTE ▲</span>
-                <img id="vehicle-stage-img" src="./assets/vehicles/sedan_top.jpg" alt="Vista aérea completa del vehículo" draggable="false" />
-                <span class="orient-tag orient-bottom">ATRÁS ▼</span>
+                <span id="orient-top-tag" class="orient-tag orient-top mono">FRENTE ▲</span>
+                <img id="vehicle-stage-img" src="./assets/vehicles/sedan_top.jpg" alt="Fotografía de inspección vehicular" draggable="false" />
+                <span id="orient-bottom-tag" class="orient-tag orient-bottom mono">ATRÁS ▼</span>
                 <div id="pins-layer" class="pins-layer"></div>
               </div>
             </div>
@@ -106,19 +88,18 @@
             <div class="zoom-controls" aria-label="Controles de zoom">
               <button type="button" id="btn-zoom-in" class="zoom-btn" title="Acercar" aria-label="Acercar zoom">+</button>
               <button type="button" id="btn-zoom-out" class="zoom-btn" title="Alejar" aria-label="Alejar zoom">−</button>
-              <button type="button" id="btn-zoom-reset" class="zoom-btn zoom-reset mono" title="Vista 1:1" aria-label="Restablecer vista">1:1</button>
+              <button type="button" id="btn-zoom-reset" class="zoom-btn zoom-reset mono" title="Vista 1:1" aria-label="Restablecer zoom">1:1</button>
             </div>
 
             <div class="stage-hud-bottom">
-              <div id="cam-presets-bar" class="cam-presets-bar" aria-label="Ángulos rápidos de cámara"></div>
-              <div class="hud-bottom-meta">
-                <div id="paint-swatches-bar" class="paint-swatches-bar" aria-label="Color de pintura"></div>
-                <span id="hud-zone-live" class="hud-hint mono">Arrastrá para girar 360° · Tocá para marcar</span>
-              </div>
+              <span id="hud-zone-live" class="hud-hint mono">Tocá sobre el vehículo para marcar daño · Arrastrá con zoom</span>
             </div>
           </div>
 
-          <!-- 4 Clean Argentine Categories -->
+          <!-- 4 Photographic Elevation Angles -->
+          <div id="view-angle-bar" class="angle-bar" role="group" aria-label="Ángulo de inspección"></div>
+
+          <!-- 4 Argentine Fleet Categories -->
           <div id="veh-type-pills" class="veh-bar veh-bar-4" aria-label="Tipo de vehículo"></div>
 
           <div id="damage-list" class="damage-list"></div>
@@ -128,7 +109,7 @@
         <div id="step-panel-2" class="step-panel is-hidden">
           <div class="step-title-row">
             <div>
-              <h2 class="step-heading">4 Fotos de Respaldo</h2>
+              <h2 class="step-heading">4 FOTOS DE RESPALDO</h2>
               <p class="step-desc">Sacá 4 ángulos rápidos del ingreso antes de mover el vehículo.</p>
             </div>
             <button type="button" id="btn-load-demo-photos" class="link-btn">Cargar ejemplo</button>
@@ -140,7 +121,7 @@
         <div id="step-panel-3" class="step-panel is-hidden">
           <div class="step-title-row">
             <div>
-              <h2 class="step-heading">Vehículo y Titular</h2>
+              <h2 class="step-heading">VEHÍCULO Y TITULAR</h2>
               <p class="step-desc">Patente, kilometraje real, estado al ingreso y WhatsApp.</p>
             </div>
           </div>
@@ -207,8 +188,8 @@
         <div id="step-panel-4" class="step-panel is-hidden">
           <div class="step-title-row">
             <div>
-              <h2 class="step-heading">Trabajo y Firma Legal</h2>
-              <p class="step-desc">Elegí trabajo, entrega estimada y pedile al cliente que firme acá.</p>
+              <h2 class="step-heading">TRABAJO Y FIRMA LEGAL</h2>
+              <p class="step-desc">Elegí tarea, entrega estimada y solicitá la firma de conformidad.</p>
             </div>
             <div id="billing-mode-toggle" class="seg-mini" role="group" aria-label="Tipo de orden">
               <button type="button" class="seg-choice is-active" data-billing-mode="particular">Particular</button>
@@ -229,7 +210,7 @@
               <input id="inp-work-desc" class="input" type="text" placeholder="Ej: Paño puerta izq. + pulido" />
             </div>
             <div class="field">
-              <label class="field-label" id="lbl-work-price" for="inp-work-price">Presupuesto estimado (ARS)</label>
+              <label class="field-label" id="lbl-work-price" for="inp-work-price">Presupuesto / Seña (ARS)</label>
               <input id="inp-work-price" class="input mono" type="number" min="0" placeholder="180000" />
             </div>
           </div>
@@ -240,23 +221,22 @@
             <input id="inp-delivery-eta" class="input input-compact" type="text" placeholder="A confirmar" />
           </div>
 
-          <!-- Mobile & Desktop Client Conformity Card right above Signature -->
           <div id="step4-confirm-card" class="confirm-summary-card">
             <div class="confirm-top mono" id="confirm-summary-main">—</div>
             <div class="confirm-sub" id="confirm-summary-legal">El titular certifica las marcas previas e inventario al ingreso.</div>
           </div>
 
           <div class="sig-header">
-            <span class="field-label">Firma táctil del titular (dedo o mouse)</span>
+            <span class="field-label">Firma táctil del titular</span>
             <button type="button" id="btn-clear-sig" class="link-btn">Borrar firma</button>
           </div>
           <div class="sig-wrap">
             <canvas id="sig-canvas" width="520" height="160"></canvas>
-            <span id="sig-hint-label" class="sig-hint">Firmar acá ✍</span>
+            <span id="sig-hint-label" class="sig-hint">Firmar acá</span>
           </div>
         </div>
 
-        <!-- Sticky One-Handed Thumb Action Bar -->
+        <!-- Sticky Thumb Action Dock -->
         <div id="thumb-dock" class="thumb-dock">
           <div id="wizard-nav-actions" class="thumb-row">
             <button type="button" id="btn-step-prev" class="btn btn-secondary is-hidden">← Atrás</button>
@@ -271,11 +251,11 @@
         </div>
       </div>
 
-      <!-- Right (Desktop >=960px): Executive Concesionaria A4 Acta Preview -->
+      <!-- Right (Desktop >=980px): Crisp White Official A4 Live Preview on Obsidian Desk -->
       <aside class="desktop-preview-col" aria-label="Vista previa en vivo del Acta PDF">
         <div class="preview-meta-bar">
-          <span class="mono">VISTA PREVIA ACTA OFICIAL A4 · FOLIO EN VIVO</span>
-          <span class="live-dot-label"><i class="live-led"></i>Sincronizado</span>
+          <span class="mono">VISTA PREVIA ACTA OFICIAL A4</span>
+          <span id="pv-cur-label" class="mono">ARS</span>
         </div>
         <article id="live-acta-paper" class="acta-paper">
           <div class="paper-eyebrow mono">ACTA OFICIAL DE RECEPCIÓN VEHICULAR Y ORDEN DE TRABAJO</div>
@@ -285,7 +265,7 @@
               <div id="pv-biz-sub" class="paper-sub">Rosario · ARS</div>
             </div>
             <div class="paper-folio-box">
-              <span class="mono">FOLIO DIGITAL</span>
+              <span class="mono">FOLIO CONTROL</span>
               <div class="paper-code mono" id="pv-code">TS-1042</div>
             </div>
           </header>
@@ -325,15 +305,15 @@
     <section id="owner-panel" class="owner-shell is-hidden">
       <div class="owner-head">
         <div>
-          <span class="badge-cur">PANEL PRIVADO DEL TALLER</span>
-          <h2 style="margin:6px 0 0;font-family:var(--font-display);font-size:26px;">Control de Patio y Marca Propia</h2>
+          <span class="owner-eyebrow mono">PANEL PRIVADO DEL TALLER</span>
+          <h2>CONTROL DE PATIO Y MARCA</h2>
         </div>
         <button type="button" id="btn-back-reception" class="btn btn-secondary">← Volver a Recepción</button>
       </div>
 
       <div id="owner-pin-gate" class="pin-card">
-        <h3>Acceso Privado del Taller</h3>
-        <p style="font-size:13px;color:var(--ink-muted);margin:4px 0 14px;">Ingresá tu PIN de administrador</p>
+        <h3>ACCESO ADMINISTRADOR</h3>
+        <p style="font-size:13px;color:var(--ink-muted);margin:4px 0 14px;">Ingresá tu PIN del taller</p>
         <form id="owner-pin-form" style="display:flex;gap:8px;justify-content:center;">
           <input name="pin" type="password" inputmode="numeric" class="input mono" placeholder="••••" title="PIN por defecto: 1234" style="max-width:130px;text-align:center;" />
           <button type="submit" class="btn btn-primary">Entrar</button>
@@ -343,22 +323,22 @@
 
       <div id="owner-workspace" class="is-hidden" style="display:flex;flex-direction:column;gap:14px;">
         <div class="step-pills" style="max-width:340px;">
-          <button type="button" class="step-pill is-current" data-owner-tab-btn="patio">Patio en Vivo</button>
-          <button type="button" class="step-pill" data-owner-tab-btn="brand">Marca y País</button>
+          <button type="button" class="step-pill is-current" data-owner-tab-btn="patio">PATIO EN VIVO</button>
+          <button type="button" class="step-pill" data-owner-tab-btn="brand">MARCA Y PAÍS</button>
         </div>
 
         <div id="owner-tab-patio" class="owner-card">
           <div class="kpi-grid-3">
-            <div class="kpi-card"><span>Ingresados</span><strong id="kpi-patio-in">0</strong></div>
-            <div class="kpi-card"><span>En Proceso</span><strong id="kpi-patio-proc">0</strong></div>
-            <div class="kpi-card"><span>Listos</span><strong id="kpi-patio-done" style="color:var(--success);">0</strong></div>
+            <div class="kpi-card"><span>INGRESADOS</span><strong id="kpi-patio-in">0</strong></div>
+            <div class="kpi-card"><span>EN PROCESO</span><strong id="kpi-patio-proc">0</strong></div>
+            <div class="kpi-card"><span>LISTOS</span><strong id="kpi-patio-done" style="color:var(--accent);">0</strong></div>
           </div>
           <input id="patio-search" class="input" type="search" placeholder="Buscar por patente, cliente o código TS-..." />
           <div id="patio-list" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"></div>
         </div>
 
         <div id="owner-tab-brand" class="owner-card is-hidden">
-          <h3 style="margin:0 0 8px;font-family:var(--font-display);font-size:20px;">Identidad del Taller</h3>
+          <h3 style="margin:0 0 10px;">IDENTIDAD DEL TALLER</h3>
           <form id="brand-settings-form" style="display:flex;flex-direction:column;gap:12px;">
             <div class="form-grid-2">
               <div class="field"><label class="field-label" for="cfg-biz-name">Nombre del Taller</label><input id="cfg-biz-name" class="input" /></div>
@@ -402,10 +382,7 @@
   <div id="app-toast" class="toast is-hidden"></div>
 
   <script src="./vendor/jspdf.umd.min.js"></script>
-  <script src="./vendor/three.min.js"></script>
-  <script src="./js/sound_fx.js"></script>
   <script src="./js/vehicle_data.js"></script>
-  <script src="./js/vehicle_3d.js"></script>
   <script src="./js/pdf_acta.js"></script>
   <script src="./js/app.js"></script>
 </body>
