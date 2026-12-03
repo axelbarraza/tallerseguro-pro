@@ -1,11 +1,16 @@
 /* ==========================================================================
-   TallerSeguro Pro — Recepción Vehicular, Mapa Táctil, Firma, Patio & PDF A4
+   TallerSeguro Pro — One-Handed 4-Step Reception, Bottom Sheet, Live A4 & Patio
    ========================================================================== */
 (function (global) {
   'use strict';
 
   var TS = (global.TS = global.TS || {});
-  var PHOTO_ANGLES = ['Frente', 'Trasera', 'Lateral Izq.', 'Lateral Der.'];
+  var PHOTO_ANGLES = ['Frente', 'Atrás', 'Lateral Izq.', 'Lateral Der.'];
+  var NEXT_LABELS = {
+    1: 'Siguiente: Fotos →',
+    2: 'Siguiente: Datos →',
+    3: 'Siguiente: Firma y PDF →',
+  };
 
   function $(id) {
     return document.getElementById(id);
@@ -24,6 +29,14 @@
     return 'TS-' + Math.floor(1000 + Math.random() * 9000);
   }
 
+  function sfx(name) {
+    try {
+      if (global.SoundFX && typeof global.SoundFX[name] === 'function') {
+        global.SoundFX[name]();
+      }
+    } catch (e) {}
+  }
+
   function showToast(msg) {
     var el = $('app-toast');
     if (!el) return;
@@ -39,16 +52,17 @@
   var slug = TS.slugify(q.n || 'tallerseguro-demo');
   var TENANT_KEY = 'ts_tenant_' + slug;
   var ACTAS_KEY = 'ts_actas_' + slug;
-  var AUTH_KEY = 'ts_auth_' + slug;
 
   var state = {
     slug: slug,
     view: 'reception',
+    step: 1,
     ownerUnlocked: false,
     ownerTab: 'patio',
-    darkMode: false,
+    lightMode: false,
     vehicleType: 'sedan',
     activeDamageType: 'rayon',
+    pendingTap: null,
     actaCode: randomActaCode(),
     pins: [],
     photos: ['', '', '', ''],
@@ -64,7 +78,7 @@
       city: 'Rosario',
       whatsapp: '5493410000000',
       currency: 'ARS',
-      brandColor: '#C2410C',
+      brandColor: '#FF4D1A',
       alias: 'tallerseguro.mp',
       lic: '',
       pin: '1234',
@@ -100,10 +114,9 @@
       var rawActas = global.localStorage.getItem(ACTAS_KEY);
       state.actas = rawActas ? JSON.parse(rawActas) : [];
       if (!Array.isArray(state.actas)) state.actas = [];
-    } catch (e2) {
+    } catch (e) {
       state.actas = [];
     }
-    saveTenant();
   }
 
   function saveTenant() {
@@ -114,25 +127,26 @@
 
   function saveActas() {
     try {
-      global.localStorage.setItem(ACTAS_KEY, JSON.stringify(state.actas));
+      global.localStorage.setItem(ACTAS_KEY, JSON.stringify(state.actas.slice(0, 60)));
     } catch (e) {}
   }
 
   function applyBrand() {
     var t = state.tenant;
-    var root = document.documentElement;
-    root.style.setProperty('--brand-color', t.brandColor || '#C2410C');
-
+    var col = t.brandColor || '#FF4D1A';
+    document.documentElement.style.setProperty('--accent', col);
     $('header-brand-name').textContent = t.businessName;
     $('header-brand-city').textContent = t.city;
     $('header-brand-cur').textContent = t.currency;
-    $('hero-city-kicker').textContent = (t.city || 'TALLER').toUpperCase() + ' · RECEPCIÓN DIGITAL 30 SEG';
     $('acta-code-display').textContent = state.actaCode;
+
+    if ($('boot-brand-label')) $('boot-brand-label').textContent = t.businessName;
 
     var curCfg = TS.CURRENCY_CFG[t.currency] || TS.CURRENCY_CFG.ARS;
     $('lbl-patente').textContent = curCfg.plateLabel;
-    $('lbl-work-price').textContent = 'Presupuesto estimado (' + t.currency + ' · opcional)';
+    if ($('plate-country-band')) $('plate-country-band').textContent = curCfg.countryTag;
     $('lbl-deposit-badge').textContent = curCfg.depositLabel + ' / Orden segura · ' + curCfg.docLabel;
+    $('lbl-work-price').textContent = 'Presupuesto estimado (' + curCfg.code + ')';
 
     var img = $('header-logo-img');
     var svg = $('header-logo-svg');
@@ -144,54 +158,98 @@
       img.classList.add('is-hidden');
       svg.classList.remove('is-hidden');
     }
-    document.title = t.businessName + ' — TallerSeguro Pro';
+
+    if ($('pv-biz-name')) $('pv-biz-name').textContent = t.businessName;
+    if ($('pv-biz-sub')) $('pv-biz-sub').textContent = t.city + ' · ' + curCfg.code;
+    if ($('pv-legal')) $('pv-legal').textContent = t.legalClause;
+  }
+
+  function updateSoundButtonLabel() {
+    var btn = $('btn-sound-toggle');
+    if (!btn || !global.SoundFX) return;
+    btn.textContent = global.SoundFX.isEnabled() ? '🔊' : '🔇';
+  }
+
+  function updateFuelGauge(val) {
+    var pct = Math.max(0, Math.min(100, Number(val) || 0));
+    if ($('fuel-pct-badge')) $('fuel-pct-badge').textContent = pct + '%';
+    var arc = $('fuel-gauge-arc');
+    if (arc) {
+      var len = 135.1;
+      arc.style.strokeDashoffset = String(len - (len * pct) / 100);
+    }
   }
 
   function renderVehiclePills() {
     $('veh-type-pills').innerHTML = TS.VEHICLE_TYPES.map(function (v) {
-      var active = state.vehicleType === v.id ? ' is-active' : '';
-      return '<button type="button" class="seg-pill veh-type-btn' + active + '" data-veh="' + v.id + '">' + escHtml(v.label) + '</button>';
+      var active = v.id === state.vehicleType ? ' is-active' : '';
+      return '<button type="button" class="veh-type-btn' + active + '" data-veh="' + v.id + '">' + escHtml(v.label) + '</button>';
     }).join('');
   }
 
-  function renderDamagePills() {
+  function renderDamageSheetPills() {
     $('dmg-type-pills').innerHTML = TS.DAMAGE_TYPES.map(function (d) {
-      var active = state.activeDamageType === d.id ? ' is-active' : '';
-      return '<button type="button" class="seg-pill dmg-pill dmg-type-btn' + active + '" data-dmg="' + d.id + '">' + escHtml(d.label) + '</button>';
+      return (
+        '<button type="button" class="dmg-type-btn" data-dmg="' + d.id + '">' +
+        '<span class="dmg-dot" style="background:' + d.color + ';"></span>' +
+        '<span>' + escHtml(d.label) + '</span>' +
+        '</button>'
+      );
     }).join('');
+  }
+
+  function renderPinsMarkup() {
+    return state.pins
+      .map(function (pin, idx) {
+        var dt =
+          TS.DAMAGE_TYPES.find(function (d) {
+            return d.id === pin.type;
+          }) || TS.DAMAGE_TYPES[0];
+        return (
+          '<button type="button" class="damage-pin" data-pin-idx="' + idx + '" ' +
+          'style="left:' + pin.xPct.toFixed(1) + '%;top:' + pin.yPct.toFixed(1) + '%;background:' + dt.color + ';" ' +
+          'title="Tocá para quitar #' + (idx + 1) + '">' + (idx + 1) + '</button>'
+        );
+      })
+      .join('');
   }
 
   function renderBlueprint() {
-    var stage = $('blueprint-stage');
-    var stroke = state.darkMode ? '#94A3B8' : '#334155';
-    var fill = state.darkMode ? '#1E293B' : '#E2E8F0';
-    var pinsHtml = state.pins.map(function (pin, idx) {
-      var dt = TS.DAMAGE_TYPES.find(function (d) { return d.id === pin.type; }) || TS.DAMAGE_TYPES[0];
-      return (
-        '<button type="button" class="damage-pin" data-pin-idx="' + idx + '" ' +
-        'style="left:' + pin.xPct.toFixed(1) + '%;top:' + pin.yPct.toFixed(1) + '%;background:' + dt.color + ';" ' +
-        'title="Tocá para quitar marca #' + (idx + 1) + '">' + (idx + 1) + '</button>'
-      );
-    }).join('');
-    stage.innerHTML = TS.getBlueprintSvgMarkup(state.vehicleType, stroke, fill) + pinsHtml;
+    var meta = TS.getVehicleMeta(state.vehicleType);
+    var stageImg = $('vehicle-stage-img');
+    if (stageImg && stageImg.getAttribute('src') !== meta.img) {
+      stageImg.setAttribute('src', meta.img);
+    }
+    $('pins-layer').innerHTML = renderPinsMarkup();
+
+    if ($('btn-clear-pins')) {
+      $('btn-clear-pins').classList.toggle('is-hidden', state.pins.length === 0);
+    }
     renderDamageList();
+    syncLivePaper();
   }
 
   function renderDamageList() {
     var box = $('damage-list');
     if (!state.pins.length) {
-      box.innerHTML = '<div class="damage-chip" style="color:var(--ink-muted);">Sin daños marcados aún. Tocá sobre cualquier parte del vehículo para fijar una marca.</div>';
+      box.innerHTML = '';
       return;
     }
-    box.innerHTML = state.pins.map(function (pin, idx) {
-      var dt = TS.DAMAGE_TYPES.find(function (d) { return d.id === pin.type; }) || TS.DAMAGE_TYPES[0];
-      return (
-        '<div class="damage-chip">' +
-        '<span><strong style="color:' + dt.color + ';">#' + (idx + 1) + '</strong> · ' + escHtml(dt.label) + ' <span style="color:var(--ink-muted);">(' + escHtml(pin.zone) + ')</span></span>' +
-        '<button type="button" class="btn btn-sm btn-ghost" data-del-pin="' + idx + '">Quitar</button>' +
-        '</div>'
-      );
-    }).join('');
+    box.innerHTML = state.pins
+      .map(function (pin, idx) {
+        var dt =
+          TS.DAMAGE_TYPES.find(function (d) {
+            return d.id === pin.type;
+          }) || TS.DAMAGE_TYPES[0];
+        return (
+          '<div class="damage-chip">' +
+          '<span style="color:' + dt.color + ';font-weight:800;">#' + (idx + 1) + '</span>' +
+          '<span>' + escHtml(dt.label) + ' · ' + escHtml(pin.zone) + '</span>' +
+          '<button type="button" data-del-pin="' + idx + '" aria-label="Quitar marca">✕</button>' +
+          '</div>'
+        );
+      })
+      .join('');
   }
 
   function renderPhotosGrid() {
@@ -206,136 +264,252 @@
         '</label>'
       );
     }).join('');
-  }
-
-  function generateProceduralDemoPhotos() {
-    var palettes = [
-      ['#1E293B', '#334155', 'FRENTE · ÓPTICAS Y PARAGOLPES OK'],
-      ['#0F172A', '#1E3A5F', 'TRASERA · BAÚL Y FAROS'],
-      ['#1F2937', '#3F3F46', 'LATERAL IZQ. · PUERTAS'],
-      ['#172554', '#1E40AF', 'LATERAL DER. · GUARDABARROS'],
-    ];
-    for (var i = 0; i < 4; i++) {
-      var c = document.createElement('canvas');
-      c.width = 480;
-      c.height = 360;
-      var ctx = c.getContext('2d');
-      var g = ctx.createLinearGradient(0, 0, 480, 360);
-      g.addColorStop(0, palettes[i][0]);
-      g.addColorStop(1, palettes[i][1]);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 480, 360);
-      // Stylized car silhouette inside inspection photo
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      ctx.beginPath();
-      ctx.roundRect(70, 145, 340, 95, 22);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.roundRect(130, 92, 220, 70, 18);
-      ctx.fill();
-      ctx.fillStyle = '#0F172A';
-      ctx.beginPath(); ctx.arc(145, 240, 34, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(335, 240, 34, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FBBF24';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText(palettes[i][2], 24, 38);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText(state.actaCode + ' · VERIFICADO', 24, 336);
-      state.photos[i] = c.toDataURL('image/jpeg', 0.85);
-    }
-    renderPhotosGrid();
-    showToast('4 fotos de inspección demo cargadas.');
+    syncLivePaper();
   }
 
   function renderChecklistAndPresets() {
     $('belongings-checks').innerHTML = TS.BELONGINGS.map(function (b) {
       return (
-        '<label class="check-tile"><input type="checkbox" class="chk-belong" value="' + escHtml(b.label) + '" checked />' +
-        '<span>' + escHtml(b.label) + '</span></label>'
+        '<label class="check-tile">' +
+        '<input type="checkbox" value="' + escHtml(b.label) + '" checked />' +
+        '<span>' + escHtml(b.label) + '</span>' +
+        '</label>'
       );
     }).join('');
 
     $('work-presets-pills').innerHTML = TS.WORK_PRESETS.map(function (p, i) {
-      return '<button type="button" class="seg-pill work-preset-btn" data-preset="' + i + '">' + escHtml(p.label) + '</button>';
+      return '<button type="button" class="seg-pill" data-preset="' + i + '">' + escHtml(p.label) + '</button>';
     }).join('');
+  }
+
+  function getCheckedBelongingsCount() {
+    return document.querySelectorAll('#belongings-checks input:checked').length;
+  }
+
+  /* Wizard Navigation (1-Handed 4-Step Flow) */
+  function goToStep(stepNum) {
+    var nextStep = Math.max(1, Math.min(4, Number(stepNum) || 1));
+    state.step = nextStep;
+
+    for (var s = 1; s <= 4; s++) {
+      var panel = $('step-panel-' + s);
+      if (panel) panel.classList.toggle('is-hidden', s !== nextStep);
+    }
+
+    document.querySelectorAll('[data-step-btn]').forEach(function (btn) {
+      var num = Number(btn.getAttribute('data-step-btn'));
+      btn.classList.toggle('is-current', num === nextStep);
+      btn.classList.toggle('is-done', num < nextStep);
+    });
+
+    if ($('btn-step-prev')) $('btn-step-prev').classList.toggle('is-hidden', nextStep === 1);
+    if ($('wizard-nav-actions')) $('wizard-nav-actions').classList.toggle('is-hidden', nextStep === 4);
+    if ($('final-cta-actions')) $('final-cta-actions').classList.toggle('is-hidden', nextStep !== 4);
+    if ($('btn-step-next') && NEXT_LABELS[nextStep]) {
+      $('btn-step-next').textContent = NEXT_LABELS[nextStep];
+    }
+
+    if (nextStep === 4) {
+      setTimeout(resizeSignatureCanvas, 30);
+    }
+  }
+
+  /* Bottom Sheet for Damage Placement */
+  function openDamageSheet(xPct, yPct, zone) {
+    state.pendingTap = { xPct: xPct, yPct: yPct, zone: zone };
+    if ($('sheet-zone-label')) $('sheet-zone-label').textContent = 'Zona: ' + zone + ' — Elegí el daño';
+    var sheet = $('damage-sheet');
+    if (sheet) {
+      sheet.classList.remove('is-hidden');
+      sheet.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function closeDamageSheet() {
+    var sheet = $('damage-sheet');
+    if (sheet) {
+      sheet.classList.add('is-hidden');
+      sheet.setAttribute('aria-hidden', 'true');
+    }
+    state.pendingTap = null;
+  }
+
+  /* Signature Pad */
+  var sigPadReady = false;
+  function resizeSignatureCanvas() {
+    var canvas = $('sig-canvas');
+    if (!canvas) return;
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    if (canvas.width !== Math.round(rect.width)) {
+      var prev = state.sigHasStroke ? canvas.toDataURL('image/png') : '';
+      canvas.width = Math.round(rect.width);
+      canvas.height = 160;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (prev) {
+        var im = new Image();
+        im.onload = function () {
+          ctx.drawImage(im, 0, 0);
+        };
+        im.src = prev;
+      }
+    }
   }
 
   function setupSignaturePad() {
     var canvas = $('sig-canvas');
+    if (!canvas || sigPadReady) return;
+    sigPadReady = true;
     var ctx = canvas.getContext('2d');
-    ctx.strokeStyle = '#0F172A';
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
     var drawing = false;
 
-    function pos(ev) {
+    function resetCanvas() {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      state.sigHasStroke = false;
+      syncLivePaper();
+    }
+    resetCanvas();
+
+    function getPos(ev) {
       var rect = canvas.getBoundingClientRect();
       var touch = ev.touches && ev.touches[0];
-      var clientX = touch ? touch.clientX : ev.clientX;
-      var clientY = touch ? touch.clientY : ev.clientY;
+      var cx = touch ? touch.clientX : ev.clientX;
+      var cy = touch ? touch.clientY : ev.clientY;
       return {
-        x: ((clientX - rect.left) / rect.width) * canvas.width,
-        y: ((clientY - rect.top) / rect.height) * canvas.height,
+        x: ((cx - rect.left) / (rect.width || 1)) * canvas.width,
+        y: ((cy - rect.top) / (rect.height || 1)) * canvas.height,
       };
     }
 
-    function start(ev) {
+    function startDraw(ev) {
       drawing = true;
-      state.sigHasStroke = true;
-      var pt = pos(ev);
+      var p = getPos(ev);
       ctx.beginPath();
-      ctx.moveTo(pt.x, pt.y);
-    }
-    function move(ev) {
-      if (!drawing) return;
-      var pt = pos(ev);
-      ctx.lineTo(pt.x, pt.y);
-      ctx.stroke();
-    }
-    function stop() {
-      drawing = false;
+      ctx.moveTo(p.x, p.y);
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#0F172A';
     }
 
-    canvas.addEventListener('mousedown', start);
-    canvas.addEventListener('mousemove', move);
-    global.addEventListener('mouseup', stop);
-    canvas.addEventListener('touchstart', function (e) { e.preventDefault(); start(e); }, { passive: false });
-    canvas.addEventListener('touchmove', function (e) { e.preventDefault(); move(e); }, { passive: false });
-    canvas.addEventListener('touchend', stop);
+    function moveDraw(ev) {
+      if (!drawing) return;
+      ev.preventDefault();
+      var p = getPos(ev);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      state.sigHasStroke = true;
+    }
+
+    function endDraw() {
+      if (drawing) {
+        drawing = false;
+        syncLivePaper();
+      }
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: true });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
 
     $('btn-clear-sig').addEventListener('click', function () {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      state.sigHasStroke = false;
+      sfx('click');
+      resetCanvas();
     });
   }
 
   function collectCurrentActa() {
-    var belongs = [];
-    document.querySelectorAll('.chk-belong:checked').forEach(function (chk) {
-      belongs.push(chk.value);
+    var belongings = [];
+    document.querySelectorAll('#belongings-checks input:checked').forEach(function (inp) {
+      belongings.push(inp.value);
     });
-    var sigData = state.sigHasStroke ? $('sig-canvas').toDataURL('image/png') : '';
+    var sigCanvas = $('sig-canvas');
+    var sigData = '';
+    if (sigCanvas && state.sigHasStroke) {
+      try {
+        sigData = sigCanvas.toDataURL('image/png');
+      } catch (e) {}
+    }
+
     return {
       code: state.actaCode,
       dateLabel: new Date().toLocaleDateString('es-AR'),
-      createdAt: new Date().toISOString(),
-      status: 'Ingresado',
       vehicleType: state.vehicleType,
-      patente: ($('inp-patente').value || '').trim().toUpperCase() || 'SIN-PATENTE',
-      modelo: ($('inp-modelo').value || '').trim() || 'Vehículo en recepción',
+      patente: ($('inp-patente').value || '').trim().toUpperCase() || 'SIN PATENTE',
+      modelo: ($('inp-modelo').value || '').trim() || 'Vehículo ingresado',
       km: Number($('inp-km').value || 0),
       fuel: Number($('inp-fuel').value || 50),
-      clientName: ($('inp-client-name').value || '').trim() || 'Cliente mostrador',
+      clientName: ($('inp-client-name').value || '').trim() || 'Cliente en taller',
       clientWa: ($('inp-client-wa').value || '').replace(/\D+/g, ''),
-      workDesc: ($('inp-work-desc').value || '').trim() || 'Revisión general y diagnóstico',
-      workPrice: Number($('inp-work-price').value || 0),
-      belongings: belongs,
       pins: state.pins.slice(),
       photos: state.photos.slice(),
+      belongings: belongings,
+      workDesc: ($('inp-work-desc').value || '').trim() || 'Revisión general y diagnóstico',
+      workPrice: Number($('inp-work-price').value || 0),
       signatureDataUrl: sigData,
+      status: 'Ingresado',
     };
+  }
+
+  function syncLivePaper() {
+    if (!$('live-acta-paper')) return;
+    var acta = collectCurrentActa();
+    var meta = TS.getVehicleMeta(state.vehicleType);
+    if ($('pv-code')) $('pv-code').textContent = acta.code;
+    if ($('pv-plate')) $('pv-plate').textContent = acta.patente === 'SIN PATENTE' ? '—' : acta.patente;
+    if ($('pv-model')) $('pv-model').textContent = acta.modelo;
+    if ($('pv-km-fuel')) $('pv-km-fuel').textContent = acta.km.toLocaleString('es-AR') + ' km · ' + acta.fuel + '%';
+    if ($('pv-client')) $('pv-client').textContent = acta.clientName;
+    if ($('pv-car-img') && $('pv-car-img').getAttribute('src') !== meta.img) {
+      $('pv-car-img').setAttribute('src', meta.img);
+    }
+    if ($('pv-pins-overlay')) $('pv-pins-overlay').innerHTML = renderPinsMarkup();
+
+    if ($('pv-damage-items')) {
+      if (!acta.pins.length) {
+        $('pv-damage-items').textContent = 'Sin daños marcados aún.';
+      } else {
+        $('pv-damage-items').innerHTML = acta.pins
+          .map(function (pin, idx) {
+            var dt =
+              TS.DAMAGE_TYPES.find(function (d) {
+                return d.id === pin.type;
+              }) || TS.DAMAGE_TYPES[0];
+            return '<div><strong>#' + (idx + 1) + '</strong> ' + escHtml(dt.label) + ' (' + escHtml(pin.zone) + ')</div>';
+          })
+          .join('');
+      }
+    }
+
+    if ($('pv-work')) {
+      var priceStr = acta.workPrice > 0 ? TS.formatMoney(acta.workPrice, state.tenant.currency) : 'A confirmar';
+      $('pv-work').textContent = acta.workDesc + ' · ' + priceStr;
+    }
+
+    if ($('pv-photos-strip')) {
+      $('pv-photos-strip').innerHTML = acta.photos
+        .filter(Boolean)
+        .map(function (src) {
+          return '<img src="' + src + '" alt="Foto acta" />';
+        })
+        .join('');
+    }
+
+    if ($('pv-sig-img') && $('pv-sig-empty')) {
+      if (acta.signatureDataUrl) {
+        $('pv-sig-img').src = acta.signatureDataUrl;
+        $('pv-sig-img').classList.remove('is-hidden');
+        $('pv-sig-empty').classList.add('is-hidden');
+      } else {
+        $('pv-sig-img').classList.add('is-hidden');
+        $('pv-sig-empty').classList.remove('is-hidden');
+      }
+    }
   }
 
   function buildWhatsAppActaHref(acta) {
@@ -354,47 +528,10 @@
     return 'https://wa.me/' + targetWa + '?text=' + encodeURIComponent(msg);
   }
 
-  function sfx(name) {
-    try {
-      if (global.SoundFX && typeof global.SoundFX[name] === 'function') {
-        global.SoundFX[name]();
-      }
-    } catch (e) {}
-  }
-
-  function updateSoundButtonLabel() {
-    var btn = $('btn-sound-toggle');
-    if (!btn || !global.SoundFX) return;
-    var on = global.SoundFX.isEnabled();
-    btn.textContent = on ? '🔊 Sonido ON' : '🔇 Silencio';
-  }
-
-  function updateFuelGauge(val) {
-    var pct = Math.max(0, Math.min(100, Number(val) || 0));
-    if ($('fuel-pct-badge')) $('fuel-pct-badge').textContent = pct + '%';
-    var arc = $('fuel-gauge-arc');
-    if (arc) {
-      var len = 135.1;
-      arc.style.strokeDashoffset = String(len - (len * pct) / 100);
-    }
-  }
-
-  function updateTelemetrySteps() {
-    var hasMap = state.pins.length > 0;
-    var hasPhotos = state.photos.some(Boolean);
-    var hasData = Boolean(($('inp-patente') && $('inp-patente').value.trim()) && ($('inp-modelo') && $('inp-modelo').value.trim()));
-    var hasSig = !!state.sigHasStroke;
-    var map = { map: hasMap, photos: hasPhotos, data: hasData, sig: hasSig };
-    Object.keys(map).forEach(function (k) {
-      var el = document.querySelector('[data-tel-step="' + k + '"]');
-      if (el) el.classList.toggle('is-done', !!map[k]);
-    });
-  }
-
   function updateWaHref() {
     var acta = collectCurrentActa();
     $('btn-wa-acta').href = buildWhatsAppActaHref(acta);
-    updateTelemetrySteps();
+    syncLivePaper();
   }
 
   function renderPatio() {
@@ -417,49 +554,50 @@
 
     var listEl = $('patio-list');
     if (!filtered.length) {
-      listEl.innerHTML = '<div class="bento-card" style="text-align:center;color:var(--ink-muted);">Todavía no hay actas registradas. Guardá una recepción y aparecerá acá.</div>';
+      listEl.innerHTML = '<div style="text-align:center;color:var(--ink-muted);padding:18px;">Todavía no hay actas registradas. Guardá una recepción y aparecerá acá.</div>';
       return;
     }
 
-    listEl.innerHTML = filtered.map(function (a) {
-      var badgeCls = a.status === 'Listo para Retirar' ? 'pill-badge success' : 'pill-badge';
-      var nextBtnLbl = a.status === 'Ingresado' ? 'Pasar a En Proceso' : a.status === 'En Proceso' ? 'Marcar Listo ✓' : 'Reabrir';
-      var waMsg = encodeURIComponent(
-        '¡Hola ' + a.clientName + '! Te avisamos desde *' + state.tenant.businessName + '* que tu vehículo *' + a.patente + '* (' + a.modelo + ') ya está *LISTO PARA RETIRAR* (Acta ' + a.code + '). ¡Te esperamos!'
-      );
-      var waHref = 'https://wa.me/' + (a.clientWa || state.tenant.whatsapp) + '?text=' + waMsg;
-      return (
-        '<div class="patio-item">' +
-        '<div>' +
-        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-        '<strong class="mono">' + escHtml(a.code) + ' · ' + escHtml(a.patente) + '</strong>' +
-        '<span class="' + badgeCls + '">' + escHtml(a.status) + '</span>' +
-        '</div>' +
-        '<div style="font-size:13px;color:var(--ink-secondary);margin-top:4px;">' +
-        escHtml(a.modelo) + ' · ' + escHtml(a.clientName) + ' · ' + a.pins.length + ' marca(s)' +
-        '</div>' +
-        '</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-        '<button type="button" class="btn btn-sm btn-ghost" data-patio-advance="' + escHtml(a.code) + '">' + nextBtnLbl + '</button>' +
-        '<button type="button" class="btn btn-sm btn-ghost" data-patio-pdf="' + escHtml(a.code) + '">PDF</button>' +
-        '<a class="btn btn-sm btn-wa" href="' + waHref + '" target="_blank" rel="noopener">Avisar WhatsApp</a>' +
-        '</div>' +
-        '</div>'
-      );
-    }).join('');
+    listEl.innerHTML = filtered
+      .map(function (a) {
+        var badgeCls = a.status === 'Listo para Retirar' ? 'pill-badge success' : 'pill-badge';
+        var nextBtnLbl = a.status === 'Ingresado' ? 'Pasar a En Proceso' : a.status === 'En Proceso' ? 'Marcar Listo ✓' : 'Reabrir';
+        var waMsg = encodeURIComponent(
+          '¡Hola ' + a.clientName + '! Te avisamos desde *' + state.tenant.businessName + '* que tu vehículo *' + a.patente + '* (' + a.modelo + ') ya está *LISTO PARA RETIRAR* (Acta ' + a.code + '). ¡Te esperamos!'
+        );
+        var waHref = 'https://wa.me/' + (a.clientWa || state.tenant.whatsapp) + '?text=' + waMsg;
+        return (
+          '<div class="patio-item">' +
+          '<div>' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<strong class="mono">' + escHtml(a.code) + ' · ' + escHtml(a.patente) + '</strong>' +
+          '<span class="' + badgeCls + '">' + escHtml(a.status) + '</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">' +
+          escHtml(a.modelo) + ' · ' + escHtml(a.clientName) + ' · ' + a.pins.length + ' marca(s)' +
+          '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-sm btn-secondary" data-patio-advance="' + escHtml(a.code) + '">' + nextBtnLbl + '</button>' +
+          '<button type="button" class="btn btn-sm btn-secondary" data-patio-pdf="' + escHtml(a.code) + '">PDF</button>' +
+          '<a class="btn btn-sm btn-wa" href="' + waHref + '" target="_blank" rel="noopener">Avisar WhatsApp</a>' +
+          '</div>' +
+          '</div>'
+        );
+      })
+      .join('');
   }
 
   function syncOwnerView() {
     $('reception-view').classList.toggle('is-hidden', state.view !== 'reception');
     $('owner-panel').classList.toggle('is-hidden', state.view !== 'owner');
-    $('thumb-dock').classList.toggle('is-hidden', state.view !== 'reception');
 
     if (state.view === 'owner') {
       $('owner-pin-gate').classList.toggle('is-hidden', state.ownerUnlocked);
       $('owner-workspace').classList.toggle('is-hidden', !state.ownerUnlocked);
       if (state.ownerUnlocked) {
         document.querySelectorAll('[data-owner-tab-btn]').forEach(function (b) {
-          b.classList.toggle('is-active', b.getAttribute('data-owner-tab-btn') === state.ownerTab);
+          b.classList.toggle('is-current', b.getAttribute('data-owner-tab-btn') === state.ownerTab);
         });
         $('owner-tab-patio').classList.toggle('is-hidden', state.ownerTab !== 'patio');
         $('owner-tab-brand').classList.toggle('is-hidden', state.ownerTab !== 'brand');
@@ -468,7 +606,7 @@
         $('cfg-city').value = state.tenant.city;
         $('cfg-wa').value = state.tenant.whatsapp;
         $('cfg-cur').value = state.tenant.currency;
-        $('cfg-color').value = state.tenant.brandColor || '#C2410C';
+        $('cfg-color').value = state.tenant.brandColor || '#FF4D1A';
         $('cfg-legal').value = state.tenant.legalClause || '';
       }
     }
@@ -486,12 +624,33 @@
 
     $('btn-theme-toggle').addEventListener('click', function () {
       sfx('toggle');
-      state.darkMode = !state.darkMode;
-      document.body.classList.toggle('theme-dark', state.darkMode);
-      $('btn-theme-toggle').textContent = state.darkMode ? '☀ Modo Día' : '☾ Modo Taller';
-      renderBlueprint();
+      state.lightMode = !state.lightMode;
+      document.body.classList.toggle('theme-light', state.lightMode);
+      document.documentElement.setAttribute('data-theme', state.lightMode ? 'light' : 'dark');
+      $('btn-theme-toggle').textContent = state.lightMode ? '☾' : '☀';
     });
 
+    /* Step Wizard Pills & Buttons */
+    document.querySelectorAll('[data-step-btn]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sfx('click');
+        goToStep(btn.getAttribute('data-step-btn'));
+      });
+    });
+    if ($('btn-step-next')) {
+      $('btn-step-next').addEventListener('click', function () {
+        sfx('click');
+        goToStep(state.step + 1);
+      });
+    }
+    if ($('btn-step-prev')) {
+      $('btn-step-prev').addEventListener('click', function () {
+        sfx('click');
+        goToStep(state.step - 1);
+      });
+    }
+
+    /* Vehicle Selector */
     $('veh-type-pills').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-veh]');
       if (!btn) return;
@@ -501,33 +660,45 @@
       renderBlueprint();
     });
 
-    $('dmg-type-pills').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-dmg]');
-      if (!btn) return;
-      sfx('click');
-      state.activeDamageType = btn.getAttribute('data-dmg');
-      renderDamagePills();
-    });
-
+    /* Tap Vehicle -> Bottom Sheet -> Drop Pin */
     $('blueprint-stage').addEventListener('click', function (e) {
       var pinBtn = e.target.closest('[data-pin-idx]');
       if (pinBtn) {
         sfx('click');
-        var idx = Number(pinBtn.getAttribute('data-pin-idx'));
-        state.pins.splice(idx, 1);
+        state.pins.splice(Number(pinBtn.getAttribute('data-pin-idx')), 1);
         renderBlueprint();
         updateWaHref();
         return;
       }
-      sfx('pin');
       var rect = $('blueprint-stage').getBoundingClientRect();
-      var xPct = Math.max(4, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
-      var yPct = Math.max(6, Math.min(94, ((e.clientY - rect.top) / rect.height) * 100));
-      var zone = xPct < 33 ? 'Frente' : xPct > 67 ? 'Atrás' : yPct < 50 ? 'Lat. Izq' : 'Lat. Der';
-      state.pins.push({ xPct: xPct, yPct: yPct, type: state.activeDamageType, zone: zone });
+      var xPct = Math.max(8, Math.min(92, ((e.clientX - rect.left) / (rect.width || 1)) * 100));
+      var yPct = Math.max(6, Math.min(94, ((e.clientY - rect.top) / (rect.height || 1)) * 100));
+      var zone = yPct < 33 ? 'Frente' : yPct > 67 ? 'Atrás' : xPct < 50 ? 'Lat. Izq' : 'Lat. Der';
+      sfx('click');
+      openDamageSheet(xPct, yPct, zone);
+    });
+
+    $('dmg-type-pills').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-dmg]');
+      if (!btn || !state.pendingTap) return;
+      sfx('pin');
+      state.pins.push({
+        xPct: state.pendingTap.xPct,
+        yPct: state.pendingTap.yPct,
+        type: btn.getAttribute('data-dmg'),
+        zone: state.pendingTap.zone,
+      });
+      closeDamageSheet();
       renderBlueprint();
       updateWaHref();
     });
+
+    if ($('btn-close-sheet')) $('btn-close-sheet').addEventListener('click', closeDamageSheet);
+    if ($('damage-sheet')) {
+      $('damage-sheet').addEventListener('click', function (e) {
+        if (e.target === $('damage-sheet')) closeDamageSheet();
+      });
+    }
 
     $('damage-list').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-del-pin]');
@@ -545,6 +716,7 @@
       updateWaHref();
     });
 
+    /* Photos (4 real slots + photorealistic workshop demo photos) */
     $('photos-grid-4').addEventListener('change', function (e) {
       var inp = e.target.closest('[data-photo-file]');
       if (!inp || !inp.files || !inp.files[0]) return;
@@ -554,30 +726,28 @@
         sfx('shutter');
         state.photos[idx] = ev.target.result;
         renderPhotosGrid();
-        updateTelemetrySteps();
       };
       reader.readAsDataURL(inp.files[0]);
     });
 
     $('btn-load-demo-photos').addEventListener('click', function () {
       sfx('shutter');
-      generateProceduralDemoPhotos();
-      updateTelemetrySteps();
+      state.photos = (TS.DEMO_PHOTOS || []).slice();
+      renderPhotosGrid();
+      showToast('4 fotos reales de taller cargadas.');
     });
 
+    /* Step 3 Telemetry Inputs */
     $('btn-km-minus').addEventListener('click', function () {
       sfx('tick');
-      var v = Math.max(0, Number($('inp-km').value || 0) - 1000);
-      $('inp-km').value = String(v);
+      $('inp-km').value = String(Math.max(0, Number($('inp-km').value || 0) - 1000));
       updateWaHref();
     });
     $('btn-km-plus').addEventListener('click', function () {
       sfx('tick');
-      var v = Number($('inp-km').value || 0) + 1000;
-      $('inp-km').value = String(v);
+      $('inp-km').value = String(Number($('inp-km').value || 0) + 1000);
       updateWaHref();
     });
-
     $('inp-fuel').addEventListener('input', function (e) {
       sfx('tick');
       updateFuelGauge(e.target.value);
@@ -588,6 +758,11 @@
       $(id).addEventListener('input', updateWaHref);
     });
 
+    $('belongings-checks').addEventListener('change', function () {
+      if ($('belongings-count')) $('belongings-count').textContent = String(getCheckedBelongingsCount());
+    });
+
+    /* Step 4 Presets & Save PDF */
     $('work-presets-pills').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-preset]');
       if (!btn) return;
@@ -609,15 +784,17 @@
       showToast('Acta guardada y PDF descargado: ' + pdfName);
       state.actaCode = randomActaCode();
       $('acta-code-display').textContent = state.actaCode;
+      syncLivePaper();
     });
 
-    // Owner panel & auth
+    /* Owner Patio Panel */
     $('btn-open-owner').addEventListener('click', function () {
       sfx('click');
       state.view = state.view === 'owner' ? 'reception' : 'owner';
       syncOwnerView();
     });
     $('btn-back-reception').addEventListener('click', function () {
+      sfx('click');
       state.view = 'reception';
       syncOwnerView();
     });
@@ -626,6 +803,7 @@
       e.preventDefault();
       var pin = ($('owner-pin-form').querySelector('input[name="pin"]').value || '').trim();
       if (pin === (state.tenant.pin || '1234')) {
+        sfx('stamp');
         state.ownerUnlocked = true;
         $('owner-pin-error').classList.add('is-hidden');
         syncOwnerView();
@@ -636,6 +814,7 @@
 
     document.querySelectorAll('[data-owner-tab-btn]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        sfx('click');
         state.ownerTab = btn.getAttribute('data-owner-tab-btn');
         syncOwnerView();
       });
@@ -652,6 +831,7 @@
         var code = adv.getAttribute('data-patio-advance');
         var item = state.actas.find(function (x) { return x.code === code; });
         if (item) {
+          sfx('toggle');
           item.status =
             item.status === 'Ingresado'
               ? 'En Proceso'
@@ -678,12 +858,12 @@
       state.tenant.city = $('cfg-city').value.trim() || state.tenant.city;
       state.tenant.whatsapp = $('cfg-wa').value.replace(/\D+/g, '') || state.tenant.whatsapp;
       state.tenant.currency = $('cfg-cur').value || 'ARS';
-      state.tenant.brandColor = $('cfg-color').value || '#C2410C';
+      state.tenant.brandColor = $('cfg-color').value || '#FF4D1A';
       state.tenant.legalClause = $('cfg-legal').value.trim() || state.tenant.legalClause;
       saveTenant();
       applyBrand();
       updateWaHref();
-      showToast('Configuración del taller guardada.');
+      showToast('Configuración guardada.');
     });
 
     $('cfg-logo-file').addEventListener('change', function (e) {
@@ -701,30 +881,27 @@
 
   function dismissBootSplash() {
     var el = $('boot-splash');
-    if (!el || el.classList.contains('is-done')) return;
-    el.classList.add('is-done');
+    if (el && !el.classList.contains('is-done')) el.classList.add('is-done');
   }
 
   function init() {
     loadData();
     applyBrand();
-    if ($('boot-brand-label') && state.tenant) {
-      $('boot-brand-label').textContent = state.tenant.businessName;
-    }
     var splash = $('boot-splash');
     if (splash) {
       splash.addEventListener('click', dismissBootSplash);
-      setTimeout(dismissBootSplash, 760);
+      setTimeout(dismissBootSplash, 650);
     }
     updateSoundButtonLabel();
     renderVehiclePills();
-    renderDamagePills();
+    renderDamageSheetPills();
     renderBlueprint();
     renderPhotosGrid();
     renderChecklistAndPresets();
     setupSignaturePad();
     bindEvents();
     updateFuelGauge($('inp-fuel') ? $('inp-fuel').value : 50);
+    goToStep(1);
     updateWaHref();
   }
 
