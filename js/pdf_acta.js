@@ -717,6 +717,7 @@
 
     // Caja derecha: Firma del taller
     doc.setDrawColor(230, 234, 237);
+    doc.setFillColor(255, 255, 255);
     doc.roundedRect(109, y, 87, 29, 1.5, 1.5, 'FD');
     if (sigStaff && String(sigStaff).indexOf('data:image/') === 0) {
       try { doc.addImage(sigStaff, 'PNG', 121, y + 2.5, 62, 16); } catch (e) {}
