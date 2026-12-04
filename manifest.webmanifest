@@ -1,10 +1,11 @@
 {
-  "name": "FichaTaller — Ingreso y Órdenes de Vehículos",
-  "short_name": "FichaTaller",
+  "name": "AutoFlow — Gestión de Talleres",
+  "short_name": "AutoFlow",
+  "description": "Plataforma integral para talleres mecánicos y de chapa y pintura: recepción, inspección 2D, presupuestos, órdenes de trabajo y PDFs profesionales.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F3F5F8",
-  "theme_color": "#0F172A",
+  "background_color": "#F5F7F8",
+  "theme_color": "#82C832",
   "icons": [
     {
       "src": "./assets/icon.svg",

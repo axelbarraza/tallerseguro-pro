@@ -3,447 +3,370 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>FichaTaller — Ingreso y Órdenes de Vehículos</title>
+  <title>AutoFlow — Gestión Integral de Talleres Automotores</title>
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
 
-  <!-- ====================================================================
-       PANTALLA 1: ACCESO SIMPLE AL TALLER (LOGIN)
-       ==================================================================== -->
-  <section id="screen-login" class="login-screen">
-    <div class="login-card">
-      <div class="login-logo-wrap">
-        <img id="login-logo-img" class="is-hidden" alt="Logo del taller" />
-        <svg id="login-logo-svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-        </svg>
+  <!-- ======================================================================
+       PANTALLA DE AUTENTICACIÓN Y REGISTRO DE TALLERES (#view-auth)
+       ====================================================================== -->
+  <section id="view-auth" class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="./assets/icon.svg" alt="AutoFlow" class="auth-logo-mark" />
+        <div>
+          <div class="auth-brand-name">AutoFlow</div>
+          <div class="auth-brand-sub" id="auth-workshop-preview">Gestión inteligente para talleres</div>
+        </div>
       </div>
-      <div class="login-eyebrow">SISTEMA DEL TALLER</div>
-      <h1 id="login-biz-name" class="login-title">Taller Chapa y Pintura</h1>
-      <p id="login-biz-city" class="login-city">Rosario</p>
 
-      <form id="login-form" class="login-form">
-        <label class="field-label" for="inp-login-pin">Clave de ingreso del taller</label>
-        <input id="inp-login-pin" type="password" inputmode="numeric" maxlength="8" class="input pin-input mono" placeholder="••••" autocomplete="off" />
-        <p id="login-error" class="error-msg is-hidden">Clave incorrecta. Verificá tu PIN.</p>
-        <button type="submit" class="btn btn-primary btn-lg btn-block">Iniciar Sesión</button>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab is-active" data-auth-tab="login">Iniciar sesión</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Registrar taller</button>
+      </div>
+
+      <!-- FORMULARIO LOGIN -->
+      <form id="form-login" class="auth-form">
+        <div class="field">
+          <label class="field-label" for="login-workshop">Taller o correo electrónico</label>
+          <input id="login-workshop" type="text" class="input" placeholder="Nombre del taller o email" autocomplete="username" />
+        </div>
+        <div class="field">
+          <div class="field-label-row">
+            <label class="field-label" for="login-pin">Clave / PIN de ingreso</label>
+            <button type="button" id="btn-forgot-pin" class="btn-link-sm">¿Olvidaste tu clave?</button>
+          </div>
+          <input id="login-pin" type="password" class="input mono" placeholder="••••" autocomplete="current-password" />
+        </div>
+        <p id="login-error" class="form-error is-hidden">Credenciales inválidas. Verificá tu taller y clave.</p>
+        <button type="submit" class="btn btn-green btn-lg btn-block">Ingresar al taller</button>
+
+        <div id="recovery-panel" class="recovery-box is-hidden">
+          <strong>Recuperación local de clave</strong>
+          <p>En modo web local podés restablecer la clave de este equipo (requiere confirmar el nombre comercial exacto).</p>
+          <div class="recovery-row">
+            <input id="rec-new-pin" type="text" class="input" placeholder="Nueva clave (ej. 1234)" />
+            <button type="button" id="btn-do-recover" class="btn btn-outline btn-sm">Restablecer</button>
+          </div>
+        </div>
+
+        <div class="auth-demo-cta">
+          <span>¿Querés probar la demo cargada para <strong id="demo-target-name">tu taller</strong>?</span>
+          <button type="button" id="btn-demo-login" class="btn btn-soft-green btn-block">Entrar directo a probar (Demo · Clave 1234) →</button>
+        </div>
       </form>
 
-      <div class="login-demo-box">
-        <span>¿Estás probando la muestra de tu taller?</span>
-        <button type="button" id="btn-demo-enter" class="btn-link">Entrar directo a probar (Clave: 1234) →</button>
-      </div>
+      <!-- FORMULARIO REGISTRO MULTI-TALLER -->
+      <form id="form-register" class="auth-form is-hidden">
+        <div class="form-grid-2">
+          <div class="field">
+            <label class="field-label" for="reg-biz-name">Nombre comercial *</label>
+            <input id="reg-biz-name" type="text" class="input" placeholder="Ej: Taller San Martín" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="reg-legal-name">Razón social (opc.)</label>
+            <input id="reg-legal-name" type="text" class="input" placeholder="Ej: San Martín SRL" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label class="field-label" for="reg-cuit">CUIT / RUT (opc.)</label>
+            <input id="reg-cuit" type="text" class="input mono" placeholder="30-71234567-9" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="reg-phone">Teléfono / WhatsApp *</label>
+            <input id="reg-phone" type="tel" class="input mono" placeholder="3416123456" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label class="field-label" for="reg-address">Dirección *</label>
+            <input id="reg-address" type="text" class="input" placeholder="Av. Pellegrini 1240" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="reg-city">Ciudad *</label>
+            <input id="reg-city" type="text" class="input" placeholder="Rosario" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label class="field-label" for="reg-email">Correo electrónico</label>
+            <input id="reg-email" type="email" class="input" placeholder="taller@correo.com" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="reg-type">Tipo de taller</label>
+            <select id="reg-type" class="select">
+              <option value="ambos">Mecánica + Chapa y Pintura</option>
+              <option value="chapa">Chapa y Pintura</option>
+              <option value="mecanica">Mecánica / Lubricentro</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label class="field-label" for="reg-currency">Moneda</label>
+            <select id="reg-currency" class="select">
+              <option value="ARS">ARS · Peso Argentino</option>
+              <option value="CLP">CLP · Peso Chileno</option>
+              <option value="USD">USD · Dólar</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="reg-pass">Clave de acceso *</label>
+            <input id="reg-pass" type="password" class="input mono" value="1234" required />
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="reg-logo">Logo del taller (opcional)</label>
+          <input id="reg-logo" type="file" accept="image/*" class="input input-file" />
+        </div>
+        <button type="submit" class="btn btn-green btn-lg btn-block">Crear espacio del taller e ingresar</button>
+      </form>
     </div>
   </section>
 
-  <!-- ====================================================================
-       CABECERA INTERNA DE LA APP (VISIBLE TRAS INICIAR SESIÓN)
-       ==================================================================== -->
+  <!-- ======================================================================
+       SHELL PRINCIPAL SAAS (SIDEBAR ESCRITORIO + TOPBAR + CONTENIDO + NAV MÓVIL)
+       ====================================================================== -->
   <div id="app-shell" class="app-shell is-hidden">
-    <header class="app-topbar">
-      <div class="topbar-inner">
-        <button type="button" id="btn-topbar-home" class="brand-btn" title="Ir al Inicio">
-          <div class="brand-avatar">
-            <img id="top-logo-img" class="is-hidden" alt="Logo" />
-            <span id="top-logo-initials">TC</span>
-          </div>
+    <!-- Backdrop móvil para drawer -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop is-hidden"></div>
+
+    <!-- SIDEBAR FIJO -->
+    <aside id="app-sidebar" class="sidebar" aria-label="Navegación principal">
+      <div class="sidebar-head">
+        <button type="button" class="brand-row" data-nav="dashboard">
+          <img id="sb-logo-img" class="sb-logo-img is-hidden" alt="Logo" />
+          <img id="sb-logo-svg" src="./assets/icon.svg" alt="AutoFlow" class="sb-logo-svg" />
           <div class="brand-texts">
-            <strong id="top-biz-name">Taller Chapa y Pintura</strong>
-            <span id="top-biz-city">Rosario</span>
+            <span class="brand-title">AutoFlow</span>
+            <span class="brand-badge-sub" id="sb-type-lbl">Taller Integral</span>
           </div>
         </button>
+        <button type="button" id="btn-close-sidebar" class="icon-btn mobile-only" aria-label="Cerrar menú">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item is-active" data-nav="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="vehiculos">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>
+          <span>Vehículos</span>
+          <span class="nav-pill mono" id="nav-cnt-veh">0</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="inspecciones">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Inspecciones</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="ordenes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Órdenes de trabajo</span>
+          <span class="nav-pill mono" id="nav-cnt-ord">0</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="clientes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Clientes</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="informes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Informes</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="config">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Configuración</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="tenant-pill">
+          <div class="tenant-avatar" id="sb-avatar">TS</div>
+          <div class="tenant-info">
+            <strong id="sb-biz-name">Taller San Martín</strong>
+            <span id="sb-user-role">Administrador</span>
+          </div>
+          <button type="button" id="btn-logout" class="icon-btn" title="Cerrar sesión">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="main-wrap">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-open-sidebar" class="icon-btn mobile-only" aria-label="Abrir menú">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="global-search-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="global-search-input" type="search" class="global-search" placeholder="Buscar por patente, cliente, teléfono o N° ingreso..." />
+          </div>
+        </div>
 
         <div class="topbar-right">
-          <button type="button" id="btn-open-settings" class="btn btn-ghost btn-sm">Ajustes</button>
-          <button type="button" id="btn-logout" class="btn btn-ghost btn-sm">Salir</button>
-        </div>
-      </div>
-    </header>
-
-    <main class="app-main">
-      <!-- ================================================================
-           PANTALLA 2: INICIO DEL TALLER (2 OPCIONES CLARAS)
-           ================================================================ -->
-      <section id="screen-home" class="screen-box">
-        <div class="home-welcome">
-          <div>
-            <span class="section-tag">PANEL PRINCIPAL</span>
-            <h2 class="home-heading">¿Qué querés hacer ahora?</h2>
+          <div class="notif-wrap">
+            <button type="button" id="btn-notifs" class="icon-btn" aria-label="Notificaciones">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span id="notif-dot" class="notif-dot is-hidden"></span>
+            </button>
+            <div id="notif-popover" class="notif-popover is-hidden"></div>
           </div>
-        </div>
-
-        <!-- Resumen rápido del taller -->
-        <div class="stats-row-3">
-          <button type="button" class="stat-box" data-go-filter="Ingresado">
-            <strong id="stat-in">0</strong>
-            <span>Recibidos</span>
-          </button>
-          <button type="button" class="stat-box" data-go-filter="En trabajo">
-            <strong id="stat-work">0</strong>
-            <span>En trabajo</span>
-          </button>
-          <button type="button" class="stat-box stat-ready" data-go-filter="Listo para retirar">
-            <strong id="stat-ready">0</strong>
-            <span>Listos</span>
+          <button type="button" class="user-chip" data-nav="config" title="Perfil y configuración">
+            <span class="user-chip-avatar" id="top-avatar">TS</span>
+            <span class="user-chip-name desktop-only" id="top-user-name">Taller</span>
           </button>
         </div>
+      </header>
 
-        <!-- LAS DOS ACCIONES PRINCIPALES CLARAS -->
-        <div class="home-actions-grid">
-          <button type="button" id="btn-home-new" class="action-card action-card-primary">
-            <div class="action-icon">+</div>
-            <div class="action-body">
-              <strong>Ingresar Nuevo Vehículo</strong>
-              <span>Cargar patente, marcar detalles sobre el vehículo, sacar fotos y firmar orden.</span>
-            </div>
-          </button>
-
-          <button type="button" id="btn-home-list" class="action-card">
-            <div class="action-icon action-icon-neutral">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="12" y2="17"/>
-              </svg>
-            </div>
-            <div class="action-body">
-              <strong>Vehículos Cargados (<span id="home-total-count">0</span>)</strong>
-              <span>Buscar por patente o cliente, cambiar estado, bajar PDF o avisar por WhatsApp.</span>
-            </div>
-          </button>
+      <!-- CONTENIDO DE VISTAS -->
+      <main class="content-area">
+        <!-- BANNER DEMO ACTIVO (CUANDO EXISTEN DATOS DEMO) -->
+        <div id="demo-banner" class="demo-banner is-hidden">
+          <span><strong>Datos de demostración activos:</strong> estás viendo ejemplos precargados para recorrer AutoFlow.</span>
+          <button type="button" id="btn-clear-demo" class="btn btn-outline btn-xs">Vaciar muestra y empezar de cero</button>
         </div>
 
-        <!-- Últimos vehículos en taller -->
-        <div class="recent-block">
-          <div class="recent-head">
-            <h3>Últimos vehículos en taller</h3>
-            <button type="button" id="btn-seed-example" class="btn-link">Cargar vehículo de prueba</button>
-          </div>
-          <div id="home-recent-list" class="vehicles-stack"></div>
-        </div>
-      </section>
+        <!-- 1. DASHBOARD / INICIO -->
+        <section id="view-dashboard" class="view-pane"></section>
 
-      <!-- ================================================================
-           PANTALLA 3: INGRESAR NUEVO VEHÍCULO (PASO A PASO LIMPIO)
-           ================================================================ -->
-      <section id="screen-new" class="screen-box is-hidden">
-        <div class="subscreen-bar">
-          <button type="button" id="btn-cancel-new" class="btn btn-ghost btn-sm">← Inicio</button>
-          <span id="new-order-code" class="order-pill mono">ORD-1042</span>
-        </div>
+        <!-- 2. ASISTENTE 5 PASOS: NUEVO VEHÍCULO -->
+        <section id="view-wizard" class="view-pane is-hidden"></section>
 
-        <div id="wizard-steps-nav" class="wizard-tabs" role="tablist">
-          <button type="button" class="wiz-tab is-active" data-wiz-step="1">1. Vehículo</button>
-          <button type="button" class="wiz-tab" data-wiz-step="2">2. Estado y Fotos</button>
-          <button type="button" class="wiz-tab" data-wiz-step="3">3. Trabajo y Firma</button>
-        </div>
+        <!-- 3. VEHÍCULOS (EXPEDIENTES E HISTORIAL) -->
+        <section id="view-vehiculos" class="view-pane is-hidden"></section>
 
-        <!-- PASO 1: VEHÍCULO Y CLIENTE -->
-        <div id="wiz-panel-1" class="wiz-panel">
-          <div class="card-section">
-            <label class="field-label">Tipo de vehículo</label>
-            <div id="veh-category-grid" class="veh-cat-grid"></div>
-          </div>
+        <!-- 4. EXPEDIENTE DIGITAL INDIVIDUAL -->
+        <section id="view-expediente" class="view-pane is-hidden"></section>
 
-          <div class="card-section">
-            <div class="form-row-2">
-              <div class="field">
-                <label class="field-label" id="lbl-patente" for="inp-patente">Patente / Dominio *</label>
-                <input id="inp-patente" type="text" class="input input-plate mono" placeholder="AE 482 KM" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label class="field-label" for="inp-km">Kilometraje</label>
-                <input id="inp-km" type="number" min="0" class="input mono" placeholder="Ej: 68500" />
-              </div>
-            </div>
+        <!-- 5. INSPECCIONES -->
+        <section id="view-inspecciones" class="view-pane is-hidden"></section>
 
-            <div class="field">
-              <label class="field-label" for="inp-modelo">Marca, modelo y color</label>
-              <input id="inp-modelo" type="text" class="input" placeholder="Ej: Toyota Hilux SRX Gris" />
-              <div id="model-presets-row" class="chips-wrap"></div>
-            </div>
+        <!-- 6. ÓRDENES DE TRABAJO -->
+        <section id="view-ordenes" class="view-pane is-hidden"></section>
 
-            <div class="field">
-              <label class="field-label">Nivel de combustible</label>
-              <div id="fuel-selector" class="fuel-seg-bar"></div>
-            </div>
-          </div>
+        <!-- 7. CLIENTES -->
+        <section id="view-clientes" class="view-pane is-hidden"></section>
 
-          <div class="card-section">
-            <div class="form-row-2">
-              <div class="field">
-                <label class="field-label" for="inp-client-name">Nombre del cliente</label>
-                <input id="inp-client-name" type="text" class="input" placeholder="Ej: Carlos Méndez" />
-              </div>
-              <div class="field">
-                <label class="field-label" for="inp-client-wa">WhatsApp del cliente</label>
-                <input id="inp-client-wa" type="tel" class="input mono" placeholder="Ej: 3416123456" />
-              </div>
-            </div>
-          </div>
+        <!-- 8. INFORMES Y PDF -->
+        <section id="view-informes" class="view-pane is-hidden"></section>
 
-          <div class="wiz-footer">
-            <button type="button" id="btn-to-step-2" class="btn btn-primary btn-lg btn-block">Continuar: Marcar Estado y Fotos →</button>
-          </div>
-        </div>
+        <!-- 9. CONFIGURACIÓN, USUARIOS Y RESPALDO -->
+        <section id="view-config" class="view-pane is-hidden"></section>
+      </main>
+    </div>
 
-        <!-- PASO 2: INSPECCIÓN FOTOGRÁFICA DEL MISMO VEHÍCULO + FOTOS REALES -->
-        <div id="wiz-panel-2" class="wiz-panel is-hidden">
-          <div class="card-section">
-            <div class="inspector-head">
-              <div>
-                <strong id="inspector-veh-title">Auto — Tocá para marcar detalles</strong>
-                <span class="inspector-sub">Elegí la vista y tocá sobre el vehículo para asentar rayones o bollos previos.</span>
-              </div>
-              <button type="button" id="btn-clear-pins" class="btn-link is-hidden">Borrar marcas</button>
-            </div>
-
-            <!-- Selector de las 4 vistas del MISMO vehículo -->
-            <div id="view-angle-bar" class="angle-tabs"></div>
-
-            <!-- Visor fotográfico con zoom -->
-            <div id="photo-stage" class="photo-stage">
-              <div class="stage-top-badges">
-                <span id="stage-view-badge" class="stage-badge">Vista: Costado</span>
-                <span id="stage-zoom-badge" class="stage-badge mono">1.0×</span>
-              </div>
-
-              <div id="stage-panzoom" class="stage-panzoom">
-                <div id="stage-canvas-box" class="stage-canvas-box">
-                  <img id="vehicle-stage-img" src="./assets/vehicles/auto_side.jpg" alt="Vista del vehículo" draggable="false" />
-                  <div id="pins-layer" class="pins-layer"></div>
-                </div>
-              </div>
-
-              <div class="stage-zoom-btns">
-                <button type="button" id="btn-zoom-in" class="zoom-pill" aria-label="Acercar">+</button>
-                <button type="button" id="btn-zoom-out" class="zoom-pill" aria-label="Alejar">−</button>
-                <button type="button" id="btn-zoom-reset" class="zoom-pill mono" aria-label="1:1">1:1</button>
-              </div>
-            </div>
-
-            <!-- Lista de marcas cargadas -->
-            <div id="damage-items-list" class="marks-list"></div>
-          </div>
-
-          <!-- Fotos reales tomadas con el celular -->
-          <div class="card-section">
-            <div class="inspector-head">
-              <div>
-                <strong>Fotos reales del vehículo (opcional)</strong>
-                <span class="inspector-sub">Sacá fotos con la cámara o subilas desde el celular.</span>
-              </div>
-              <button type="button" id="btn-load-demo-photos" class="btn-link">Cargar fotos de muestra</button>
-            </div>
-            <div id="photos-grid-4" class="photos-grid"></div>
-          </div>
-
-          <!-- Checklist rápido de ingreso -->
-          <div class="card-section">
-            <div class="inspector-head">
-              <strong>Elementos y estado de recepción</strong>
-              <button type="button" id="btn-toggle-all-belongings" class="btn-link">Marcar todos</button>
-            </div>
-            <div id="belongings-grid" class="checks-grid"></div>
-            <div class="extra-flags-row">
-              <label class="check-item check-warn">
-                <input type="checkbox" id="chk-dirty" />
-                <span>Ingresa sucio / mojado (pueden existir rayas ocultas)</span>
-              </label>
-              <label class="check-item check-warn">
-                <input type="checkbox" id="chk-warning-light" />
-                <span>Ingresa con testigo encendido en tablero</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="wiz-footer wiz-footer-split">
-            <button type="button" id="btn-back-step-1" class="btn btn-secondary btn-lg">← Atrás</button>
-            <button type="button" id="btn-to-step-3" class="btn btn-primary btn-lg" style="flex:1;">Continuar: Trabajo y Firma →</button>
-          </div>
-        </div>
-
-        <!-- PASO 3: TRABAJO, PRESUPUESTO Y FIRMA -->
-        <div id="wiz-panel-3" class="wiz-panel is-hidden">
-          <div class="card-section">
-            <div class="inspector-head">
-              <strong>Trabajo solicitado y presupuesto</strong>
-              <div id="billing-toggle" class="seg-switch">
-                <button type="button" class="seg-opt is-active" data-bill="particular">Particular</button>
-                <button type="button" class="seg-opt" data-bill="seguro">Seguro</button>
-              </div>
-            </div>
-
-            <div id="insurer-box" class="field is-hidden">
-              <label class="field-label" for="inp-insurer">Compañía de Seguro y N° Siniestro</label>
-              <input id="inp-insurer" type="text" class="input" placeholder="Ej: Federación Patronal · Siniestro #49102" />
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="inp-work-desc">Detalle del trabajo a realizar</label>
-              <textarea id="inp-work-desc" rows="2" class="textarea" placeholder="Ej: Chapa y pintura guardabarro delantero derecho + lustrado"></textarea>
-              <div id="work-presets-row" class="chips-wrap"></div>
-            </div>
-
-            <div class="form-row-3">
-              <div class="field">
-                <label class="field-label" id="lbl-price" for="inp-price">Presupuesto (ARS)</label>
-                <input id="inp-price" type="number" min="0" class="input mono" placeholder="185000" />
-              </div>
-              <div class="field">
-                <label class="field-label" id="lbl-deposit" for="inp-deposit">Seña recibida</label>
-                <input id="inp-deposit" type="number" min="0" class="input mono" placeholder="0" />
-              </div>
-              <div class="field">
-                <label class="field-label">Saldo estimado</label>
-                <div id="calc-balance-box" class="balance-pill mono">$0</div>
-              </div>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="inp-eta">Entrega estimada</label>
-              <input id="inp-eta" type="text" class="input" placeholder="Ej: Jueves 18 hs / A confirmar" />
-              <div id="eta-presets-row" class="chips-wrap"></div>
-            </div>
-          </div>
-
-          <div class="card-section">
-            <div class="inspector-head">
-              <div>
-                <strong>Conformidad y firma del cliente</strong>
-                <span class="inspector-sub" id="summary-before-sign">Revisá los datos y firmá con el dedo en el recuadro.</span>
-              </div>
-              <button type="button" id="btn-clear-sig" class="btn-link">Limpiar firma</button>
-            </div>
-            <div class="sig-pad-box">
-              <canvas id="sig-canvas" width="560" height="160"></canvas>
-              <span id="sig-placeholder" class="sig-placeholder">Firmar acá con el dedo o mouse</span>
-            </div>
-          </div>
-
-          <div class="wiz-footer wiz-footer-split">
-            <button type="button" id="btn-back-step-2" class="btn btn-secondary btn-lg">← Atrás</button>
-            <button type="button" id="btn-save-order" class="btn btn-primary btn-lg" style="flex:1;">Guardar Ingreso ✓</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================
-           PANTALLA 4: BASE DE DATOS DE VEHÍCULOS CARGADOS
-           ================================================================ -->
-      <section id="screen-list" class="screen-box is-hidden">
-        <div class="subscreen-bar">
-          <button type="button" id="btn-list-back-home" class="btn btn-ghost btn-sm">← Inicio</button>
-          <button type="button" id="btn-list-new" class="btn btn-primary btn-sm">+ Nuevo Vehículo</button>
-        </div>
-
-        <h2 class="screen-title">Vehículos en el Taller</h2>
-
-        <div class="search-bar-wrap">
-          <input id="inp-search-list" type="search" class="input" placeholder="Buscar por patente, modelo, cliente o N° orden..." />
-          <div id="list-filter-pills" class="filter-pills"></div>
-        </div>
-
-        <div id="vehicles-db-list" class="vehicles-stack"></div>
-      </section>
-
-      <!-- ================================================================
-           PANTALLA 5: FICHA GUARDADA / DETALLE + DESCARGAR PDF + WHATSAPP
-           ================================================================ -->
-      <section id="screen-detail" class="screen-box is-hidden">
-        <div class="subscreen-bar">
-          <button type="button" id="btn-detail-back" class="btn btn-ghost btn-sm">← Volver a Vehículos</button>
-          <button type="button" id="btn-detail-home" class="btn btn-ghost btn-sm">Inicio</button>
-        </div>
-
-        <div id="detail-content" class="detail-wrap"></div>
-      </section>
-
-      <!-- ================================================================
-           PANTALLA 6: AJUSTES DEL TALLER (NOMBRE, LOGO, PIN, MONEDA)
-           ================================================================ -->
-      <section id="screen-settings" class="screen-box is-hidden">
-        <div class="subscreen-bar">
-          <button type="button" id="btn-settings-back" class="btn btn-ghost btn-sm">← Volver al Inicio</button>
-        </div>
-
-        <h2 class="screen-title">Datos y Configuración del Taller</h2>
-        <form id="settings-form" class="card-section">
-          <div class="form-row-2">
-            <div class="field">
-              <label class="field-label" for="cfg-name">Nombre del Taller</label>
-              <input id="cfg-name" type="text" class="input" required />
-            </div>
-            <div class="field">
-              <label class="field-label" for="cfg-city">Ciudad / Localidad</label>
-              <input id="cfg-city" type="text" class="input" />
-            </div>
-          </div>
-
-          <div class="form-row-2">
-            <div class="field">
-              <label class="field-label" for="cfg-wa">WhatsApp del Taller</label>
-              <input id="cfg-wa" type="tel" class="input mono" placeholder="549341..." />
-            </div>
-            <div class="field">
-              <label class="field-label" for="cfg-alias">Alias / CBU (impreso en orden)</label>
-              <input id="cfg-alias" type="text" class="input mono" placeholder="mitaller.mp" />
-            </div>
-          </div>
-
-          <div class="form-row-2">
-            <div class="field">
-              <label class="field-label" for="cfg-cur">País / Moneda</label>
-              <select id="cfg-cur" class="select">
-                <option value="ARS">Argentina (ARS · Patente / Seña)</option>
-                <option value="CLP">Chile (CLP · Patente / Abono)</option>
-                <option value="USD">Dólares (USD)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label class="field-label" for="cfg-pin">Clave PIN de Ingreso</label>
-              <input id="cfg-pin" type="text" inputmode="numeric" maxlength="8" class="input mono" placeholder="1234" />
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="field-label" for="cfg-logo">Logo del Taller (opcional)</label>
-            <input id="cfg-logo" type="file" accept="image/*" class="input" />
-          </div>
-
-          <div class="field">
-            <label class="field-label" for="cfg-legal">Nota legal al pie del PDF</label>
-            <textarea id="cfg-legal" rows="2" class="textarea"></textarea>
-          </div>
-
-          <button type="submit" class="btn btn-primary btn-lg btn-block">Guardar Datos del Taller</button>
-        </form>
-      </section>
-    </main>
+    <!-- BARRA INFERIOR MÓVIL -->
+    <nav class="mobile-bottom-nav" aria-label="Accesos rápidos móviles">
+      <button type="button" class="mob-nav-btn is-active" data-nav="dashboard">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Inicio</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-nav="vehiculos">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>
+        <span>Vehículos</span>
+      </button>
+      <button type="button" id="mob-btn-new" class="mob-nav-btn mob-nav-plus">
+        <span>+ Nuevo</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-nav="ordenes">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        <span>Órdenes</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-nav="clientes">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>Clientes</span>
+      </button>
+    </nav>
   </div>
 
-  <!-- MODAL SELECTOR DE DETALLE AL TOCAR EL VEHÍCULO -->
-  <div id="damage-modal" class="modal-backdrop is-hidden" aria-hidden="true">
-    <div class="modal-sheet">
+  <!-- MODAL ESTRUCTURADO DE DAÑO (AL TOCAR DIAGRAMA 2D O EDITAR) -->
+  <div id="damage-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="dmg-modal-title">
+    <div class="modal-card">
       <div class="modal-head">
-        <strong id="modal-zone-title">Marcar detalle en esta zona</strong>
-        <button type="button" id="btn-close-modal" class="btn-link">Cancelar</button>
+        <strong id="dmg-modal-title">Registrar daño</strong>
+        <button type="button" id="btn-close-dmg-modal" class="icon-btn" aria-label="Cerrar">✕</button>
       </div>
-      <div id="damage-types-grid" class="dmg-grid"></div>
-      <div class="field" style="margin-top:10px;margin-bottom:0;">
-        <input id="inp-damage-note" type="text" class="input" placeholder="Nota opcional (ej: rayón profundo 10 cm)" />
-      </div>
+      <form id="form-damage" class="modal-body">
+        <div class="form-grid-2">
+          <div class="field">
+            <label class="field-label" for="dmg-view">Vista</label>
+            <select id="dmg-view" class="select">
+              <option value="left">Lateral izquierdo</option>
+              <option value="top">Vista superior</option>
+              <option value="right">Lateral derecho</option>
+              <option value="front">Frente</option>
+              <option value="rear">Parte trasera</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="dmg-zone">Zona / Pieza *</label>
+            <input id="dmg-zone" type="text" class="input" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label class="field-label" for="dmg-type">Tipo de daño *</label>
+            <select id="dmg-type" class="select"></select>
+          </div>
+          <div class="field">
+            <label class="field-label">Gravedad *</label>
+            <div id="dmg-severity-bar" class="sev-bar"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="dmg-desc">Descripción del daño</label>
+          <textarea id="dmg-desc" rows="2" class="textarea" placeholder="Detalle del golpe, rayón o rotura..."></textarea>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label class="field-label" for="dmg-repair">Reparación sugerida</label>
+            <input id="dmg-repair" type="text" class="input" placeholder="Ej: Desabollado + pintura de paño" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="dmg-state">Estado del daño</label>
+            <select id="dmg-state" class="select"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="dmg-obs">Observaciones adicionales</label>
+          <input id="dmg-obs" type="text" class="input" placeholder="Ej: Pieza plástica sin rotura de encastres" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="dmg-photo-file">Fotografía asociada al daño (opcional)</label>
+          <input id="dmg-photo-file" type="file" accept="image/*" capture="environment" class="input input-file" />
+          <div id="dmg-linked-photos" class="dmg-linked-thumbs"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" id="btn-delete-dmg" class="btn btn-danger-outline is-hidden">Eliminar daño</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" id="btn-cancel-dmg" class="btn btn-outline">Cancelar</button>
+            <button type="submit" class="btn btn-green">Guardar daño</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
-  <div id="app-toast" class="toast is-hidden"></div>
+  <!-- MODAL GENÉRICO (CONFIRMACIONES / ALTA CLIENTE / VISOR FOTO) -->
+  <div id="app-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-sm" id="app-modal-content"></div>
+  </div>
+
+  <div id="app-toast" class="toast is-hidden" role="status" aria-live="polite"></div>
 
   <script src="./vendor/jspdf.umd.min.js"></script>
   <script src="./js/vehicle_data.js"></script>
+  <script src="./js/store.js"></script>
   <script src="./js/pdf_acta.js"></script>
   <script src="./js/app.js"></script>
 </body>
