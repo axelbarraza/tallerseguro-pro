@@ -235,8 +235,55 @@
     ctx.y += 2;
   }
 
-  // Dibuja diagrama técnico limpio de las 5 vistas en vector puro (sin imágenes externas)
+  var BP_PNG_CACHE = {};
+
+  function svgToPngDataUrl(svgStr, pxW, pxH, cb) {
+    try {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var c = global.document.createElement('canvas');
+          c.width = pxW;
+          c.height = pxH;
+          var g = c.getContext('2d');
+          g.fillStyle = '#FFFFFF';
+          g.fillRect(0, 0, pxW, pxH);
+          g.drawImage(im, 0, 0, pxW, pxH);
+          cb(c.toDataURL('image/jpeg', 0.92));
+        } catch (e) { cb(''); }
+      };
+      im.onerror = function () { cb(''); };
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+    } catch (e) { cb(''); }
+  }
+
+  function warmBlueprintCache() {
+    if (!AF.getBlueprintSvg || !global.document) return;
+    ['auto', 'camioneta', 'pickup', 'moto'].forEach(function (vt) {
+      ['left', 'top', 'right', 'front', 'rear'].forEach(function (vw) {
+        var key = vt + '_' + vw;
+        if (BP_PNG_CACHE[key]) return;
+        var svg = AF.getBlueprintSvg(vt, vw);
+        var wPx = vw === 'top' ? 330 : 480;
+        var hPx = vw === 'top' ? 510 : 285;
+        svgToPngDataUrl(svg, wPx, hPx, function (pngUrl) {
+          if (pngUrl) BP_PNG_CACHE[key] = pngUrl;
+        });
+      });
+    });
+  }
+
+  if (global.document) {
+    if (global.document.readyState === 'loading') {
+      global.document.addEventListener('DOMContentLoaded', warmBlueprintCache);
+    } else {
+      setTimeout(warmBlueprintCache, 30);
+    }
+  }
+
+  // Dibuja diagrama técnico limpio de las 5 vistas usando los mismos SVG 2D de la web
   function drawDiagramVectorBox(doc, x, y, w, h, vType, damages) {
+    var normType = AF.normalizeVehicleId ? AF.normalizeVehicleId(vType) : 'auto';
     doc.setFillColor(250, 251, 252);
     doc.setDrawColor(230, 234, 237);
     doc.setLineWidth(0.35);
@@ -245,7 +292,7 @@
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.6);
     doc.setTextColor(119, 129, 141);
-    doc.text('DIAGRAMA DE INSPECCIÓN 2D (' + cleanText(vType).toUpperCase() + ')', x + w / 2, y + 4.8, { align: 'center' });
+    doc.text('DIAGRAMA DE INSPECCIÓN 2D (' + cleanText(normType).toUpperCase() + ')', x + w / 2, y + 4.8, { align: 'center' });
 
     // 5 sub-vistas organizadas: Lat. Izq (izq arriba), Frente (izq abajo), Superior (centro), Lat. Der (der arriba), Atrás (der abajo)
     var pad = 4;
@@ -280,31 +327,38 @@
       doc.setTextColor(148, 163, 184);
       doc.text(b.lbl, b.x + b.w / 2, b.y + 3.1, { align: 'center' });
 
-      // Silueta interna simple por vista
+      var cx = b.x + 1.5;
+      var cy = b.y + 4.0;
+      var cw = b.w - 3.0;
+      var ch = b.h - 5.2;
+
+      var cachedPng = BP_PNG_CACHE[normType + '_' + key];
+      if (cachedPng) {
+        var aspect = key === 'top' ? (220 / 340) : (320 / 190);
+        var drawW = cw;
+        var drawH = drawW / aspect;
+        if (drawH > ch) {
+          drawH = ch;
+          drawW = drawH * aspect;
+        }
+        var dx = cx + (cw - drawW) / 2;
+        var dy = cy + (ch - drawH) / 2;
+        try {
+          doc.addImage(cachedPng, 'JPEG', dx, dy, drawW, drawH);
+          return;
+        } catch (e) {}
+      }
+
+      // Fallback vectorial mínimo si el caché aún no estuviera listo
       doc.setDrawColor(71, 85, 105);
       doc.setFillColor(248, 250, 252);
       doc.setLineWidth(0.35);
-      var cx = b.x + 3;
-      var cy = b.y + 4.8;
-      var cw = b.w - 6;
-      var ch = b.h - 7.5;
-
       if (key === 'top') {
         var vw = Math.min(cw * 0.72, ch * 0.56);
         var vx = b.x + (b.w - vw) / 2;
         doc.roundedRect(vx, cy + 1, vw, ch - 2, vw * 0.25, vw * 0.25, 'FD');
-        doc.setFillColor(220, 229, 238);
-        doc.roundedRect(vx + vw * 0.16, cy + ch * 0.28, vw * 0.68, ch * 0.44, 1.5, 1.5, 'FD');
-      } else if (key === 'front' || key === 'rear') {
-        doc.roundedRect(cx + cw * 0.14, cy + ch * 0.14, cw * 0.72, ch * 0.38, 1.8, 1.8, 'FD');
-        doc.roundedRect(cx + cw * 0.06, cy + ch * 0.42, cw * 0.88, ch * 0.36, 1.5, 1.5, 'FD');
       } else {
-        // Lateral izq o der
-        doc.roundedRect(cx + cw * 0.18, cy + ch * 0.12, cw * 0.64, ch * 0.34, 2, 2, 'FD');
-        doc.roundedRect(cx + cw * 0.04, cy + ch * 0.38, cw * 0.92, ch * 0.36, 1.6, 1.6, 'FD');
-        doc.setFillColor(226, 232, 240);
-        doc.circle(cx + cw * 0.24, cy + ch * 0.76, Math.min(2.8, ch * 0.14), 'FD');
-        doc.circle(cx + cw * 0.76, cy + ch * 0.76, Math.min(2.8, ch * 0.14), 'FD');
+        doc.roundedRect(cx + cw * 0.08, cy + ch * 0.2, cw * 0.84, ch * 0.55, 1.8, 1.8, 'FD');
       }
     });
 
