@@ -16,8 +16,66 @@
   AF.WORKSHOP_TYPES = [
     { id: 'ambos', label: 'Chapa, Pintura y Mecánica', short: 'Integral' },
     { id: 'chapa', label: 'Chapa y Pintura / Detailing', short: 'Chapa y Pintura' },
-    { id: 'mecanica', label: 'Mecánica / Lubricentro', short: 'Mecánica' },
+    { id: 'mecanica', label: 'Mecánica', short: 'Mecánica' },
+    { id: 'lubricentro', label: 'Lubricentro / Service Rápido', short: 'Lubricentro' },
   ];
+
+  AF.DEFAULT_MODULES = {
+    modInspection2d: true,
+    modPhotos: true,
+    modBudgets: true,
+    modWorkOrders: true,
+    modExitControl: true,
+    modChapa: true,
+    modMecanica: true,
+    modSignatures: true,
+  };
+
+  AF.RUBRO_MODULE_PRESETS = {
+    ambos: {
+      workshopType: 'ambos',
+      modules: { modInspection2d: true, modPhotos: true, modBudgets: true, modWorkOrders: true, modExitControl: true, modChapa: true, modMecanica: true, modSignatures: true },
+      services: [
+        'Desabollado y reparación de paño',
+        'Pintura bicapa + laca cabina',
+        'Service completo (aceite sintético + filtros)',
+        'Diagnóstico computarizado (Scanner)',
+      ],
+    },
+    chapa: {
+      workshopType: 'chapa',
+      modules: { modInspection2d: true, modPhotos: true, modBudgets: true, modWorkOrders: true, modExitControl: true, modChapa: true, modMecanica: false, modSignatures: true },
+      services: [
+        'Desabollado y reparación de paño',
+        'Pintura bicapa + laca cabina por paño',
+        'Reparación y pintura de paragolpes',
+        'Sacabollos / Granizo',
+        'Pulido integral y tratamiento acrílico',
+      ],
+    },
+    mecanica: {
+      workshopType: 'mecanica',
+      modules: { modInspection2d: true, modPhotos: true, modBudgets: true, modWorkOrders: true, modExitControl: true, modChapa: false, modMecanica: true, modSignatures: true },
+      services: [
+        'Diagnóstico computarizado (Scanner)',
+        'Cambio de pastillas y discos de freno',
+        'Control de tren delantero y suspensión',
+        'Cambio de kit de distribución',
+        'Service completo (aceite + filtros)',
+      ],
+    },
+    lubricentro: {
+      workshopType: 'lubricentro',
+      modules: { modInspection2d: false, modPhotos: true, modBudgets: true, modWorkOrders: true, modExitControl: true, modChapa: false, modMecanica: true, modSignatures: true },
+      services: [
+        'Cambio de aceite sintético + 3 filtros',
+        'Service 10.000 km completo',
+        'Control y reposición de fluidos',
+        'Cambio de filtro de habitáculo y combustible',
+        'Control de batería y escobillas',
+      ],
+    },
+  };
 
   AF.ROLES = [
     { id: 'Administrador', label: 'Administrador', desc: 'Acceso total al taller, configuración, usuarios y respaldos' },
@@ -475,6 +533,22 @@
     );
   };
 
+  function decodeB64Json(b64str) {
+    if (!b64str) return null;
+    try {
+      var std = b64str.replace(/-/g, '+').replace(/_/g, '/');
+      while (std.length % 4) std += '=';
+      var bin = global.atob(std);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var txt = typeof global.TextDecoder !== 'undefined' ? new global.TextDecoder('utf-8').decode(bytes) : bin;
+      var parsed = JSON.parse(txt);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   AF.parseQuery = function () {
     var p = new URLSearchParams(global.location ? global.location.search : '');
     var cur = (p.get('cur') || '').toUpperCase().trim();
@@ -485,6 +559,7 @@
       cur: AF.CURRENCY_CFG[cur] ? cur : '',
       alias: (p.get('alias') || '').trim(),
       lic: (p.get('lic') || '').trim(),
+      cfg: decodeB64Json((p.get('cfg') || '').trim()),
     };
   };
 

@@ -75,6 +75,9 @@
       whatsapp: AF.normalizeWhatsApp(o.whatsapp || o.phone || '', cur),
       email: (o.email || '').trim().toLowerCase(),
       workshopType: o.workshopType || 'ambos',
+      modules: Object.assign({}, AF.DEFAULT_MODULES, o.modules || {}),
+      customServices: Array.isArray(o.customServices) ? o.customServices : [],
+      depositLabel: (o.depositLabel || 'Seña').trim(),
       currency: cur,
       taxDefault: o.taxDefault !== undefined ? Number(o.taxDefault) : (AF.CURRENCY_CFG[cur].taxDefault || 0),
       alias: (o.alias || '').trim(),
@@ -365,8 +368,9 @@
 
     ensureUrlWorkspace: function (q) {
       var list = getWorkspaces();
-      var hasExplicitQuery = !!(q && q.n);
-      var slug = hasExplicitQuery ? AF.slugify(q.n) : (list[0] ? list[0].slug : 'autoflow-demo');
+      var cfg = (q && q.cfg) || {};
+      var hasExplicitQuery = !!(q && (q.n || q.cfg));
+      var slug = hasExplicitQuery ? AF.slugify((q && q.n) || 'autoflow-custom') : (list[0] ? list[0].slug : 'autoflow-demo');
       var idx = list.findIndex(function (w) { return w.slug === slug; });
       if (idx === -1) {
         var t = makeDefaultTenant({
@@ -376,7 +380,13 @@
           whatsapp: (q && q.wa) || '',
           currency: (q && q.cur) || 'ARS',
           alias: (q && q.alias) || '',
-          pin: '1234',
+          workshopType: cfg.workshopType || 'ambos',
+          modules: cfg.modules || null,
+          customServices: Array.isArray(cfg.customServices) ? cfg.customServices : [],
+          depositLabel: cfg.depositLabel || 'Seña',
+          legalName: cfg.legalName || '',
+          pdfLegalClause: cfg.legalClause || '',
+          pin: cfg.pin || '1234',
         });
         list.unshift(t);
         saveWorkspaces(list);
@@ -385,11 +395,19 @@
       }
       var existing = list[idx];
       if (hasExplicitQuery) {
-        existing.businessName = q.n;
+        if (q.n) existing.businessName = q.n;
         if (q.ciudad) existing.city = q.ciudad;
         if (q.wa) existing.whatsapp = AF.normalizeWhatsApp(q.wa, q.cur || existing.currency);
         if (q.cur) existing.currency = q.cur;
         if (q.alias) existing.alias = q.alias;
+        if (cfg.workshopType) existing.workshopType = cfg.workshopType;
+        if (cfg.modules && typeof cfg.modules === 'object') {
+          existing.modules = Object.assign({}, AF.DEFAULT_MODULES, cfg.modules);
+        }
+        if (Array.isArray(cfg.customServices)) existing.customServices = cfg.customServices;
+        if (cfg.legalClause) existing.pdfLegalClause = cfg.legalClause;
+        if (cfg.depositLabel) existing.depositLabel = cfg.depositLabel;
+        if (cfg.pin) existing.pin = String(cfg.pin);
         list[idx] = existing;
         saveWorkspaces(list);
       }

@@ -120,6 +120,32 @@
     return !!rPerms[permKey];
   }
 
+  function isMod(modKey) {
+    var mods = app.tenant && app.tenant.modules;
+    if (!mods || typeof mods !== 'object') return true;
+    return mods[modKey] !== false;
+  }
+
+  function getWorkshopServicePresets() {
+    var t = app.tenant || {};
+    if (Array.isArray(t.customServices) && t.customServices.length) {
+      return t.customServices.map(function (s) {
+        if (typeof s === 'string') {
+          return { category: t.workshopType === 'chapa' ? 'Reparación de piezas' : 'Mano de obra', desc: s, priceARS: 65000, priceCLP: 55000 };
+        }
+        return s;
+      });
+    }
+    var list = [];
+    if (isMod('modChapa') && t.workshopType !== 'mecanica' && t.workshopType !== 'lubricentro') {
+      list = list.concat(AF.WORK_PRESETS.chapa);
+    }
+    if (isMod('modMecanica') && t.workshopType !== 'chapa') {
+      list = list.concat(AF.WORK_PRESETS.mecanica);
+    }
+    return list.length ? list : AF.WORK_PRESETS.chapa.concat(AF.WORK_PRESETS.mecanica);
+  }
+
   function refreshState() {
     if (!app.session) return;
     app.tenant = Store.getTenant(app.session.slug);
@@ -161,6 +187,9 @@
       return st === 'Esperando aprobación' || st === 'Terminado' || (e.budget && e.budget.status === 'Pendiente de aprobación');
     });
     $('notif-dot').classList.toggle('is-hidden', pendingAlerts.length === 0);
+
+    document.querySelectorAll('[data-nav="inspecciones"]').forEach(function (el) { el.classList.toggle('is-hidden', !isMod('modInspection2d')); });
+    document.querySelectorAll('[data-nav="ordenes"]').forEach(function (el) { el.classList.toggle('is-hidden', !isMod('modWorkOrders')); });
   }
 
   function navigateTo(viewName) {
@@ -876,7 +905,8 @@
 
     return (
       '<h2 class="card-title" style="margin-bottom:14px;">Paso 4 · Inspección visual y galería fotográfica</h2>' +
-      '<div id="wz-insp-board"></div>' +
+      (isMod('modInspection2d') ? '<div id="wz-insp-board"></div>' : '<p style="color:var(--ink-muted);font-size:13px;">Diagrama 2D desactivado en la configuración de este taller.</p>') +
+      (isMod('modPhotos') ?
       '<div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">' +
         '<div class="card-head" style="margin-bottom:8px;">' +
           '<strong style="font-size:14.5px;">Galería fotográfica del ingreso (' + (w.photos ? w.photos.length : 0) + ')</strong>' +
@@ -888,7 +918,7 @@
           '<div class="field" style="margin:0;"><label class="field-label" for="wz-ph-file">Tomar / subir foto</label><input id="wz-ph-file" type="file" accept="image/*" capture="environment" class="input input-file" /></div>' +
         '</div>' +
         photosHtml +
-      '</div>' +
+      '</div>' : '') +
       '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;">' +
         '<button type="button" id="btn-wz-prev" class="btn btn-outline btn-lg">← Volver</button>' +
         '<button type="button" id="btn-wz-next" class="btn btn-green btn-lg">Continuar: Revisión y firma →</button>' +
@@ -899,10 +929,8 @@
   function renderWizStep5(w) {
     var v = w.vehicle;
     var c = w.clientData;
-    var workPresets = (AF.WORK_PRESETS[app.tenant.workshopType === 'mecanica' ? 'mecanica' : 'chapa'] || []).concat(
-      app.tenant.workshopType === 'ambos' ? AF.WORK_PRESETS.mecanica : []
-    );
-    var presetBtns = workPresets.slice(0, 5).map(function (wp, i) {
+    var workPresets = getWorkshopServicePresets();
+    var presetBtns = workPresets.slice(0, 6).map(function (wp, i) {
       return '<button type="button" class="chip" data-wz-wp="' + i + '">+ ' + esc(wp.desc) + '</button>';
     }).join('');
     var cur = app.tenant.currency || 'ARS';
@@ -914,16 +942,16 @@
         '<strong>' + esc(v.brand + ' ' + v.model + (v.plate ? ' (' + v.plate + ')' : '')) + '</strong> · Titular: <strong>' + esc(c.name || 'Sin especificar') + '</strong> · Daños marcados: <strong>' + w.damages.length + '</strong> · Fotos: <strong>' + w.photos.length + '</strong>' +
       '</div>' +
       '<div class="form-grid-2">' +
-        '<div class="field"><label class="field-label" for="wz-req-work">Trabajos solicitados / motivo de ingreso</label><textarea id="wz-req-work" class="textarea" placeholder="Ej: Reparación puerta delantera izquierda + presupuesto de pintura">' + esc(w.workOrder.requestedWork) + '</textarea></div>' +
-        '<div class="field"><label class="field-label" for="wz-eta">Fecha / plazo estimado de entrega</label><input id="wz-eta" class="input" value="' + esc(w.workOrder.etaDate) + '" placeholder="Ej: Viernes 18:00 hs / A confirmar" />' +
-          '<div style="margin-top:8px;font-size:12.5px;color:var(--ink-secondary);">Presupuesto inicial rápido (' + w.budgetItems.length + ' ítems · Total: <strong class="mono">' + AF.formatMoney(tots.total, cur) + '</strong>):</div>' +
-          '<div class="chips-row">' + presetBtns + '</div>' +
+        '<div class="field"><label class="field-label" for="wz-req-work">Trabajos solicitados / motivo de ingreso</label><textarea id="wz-req-work" class="textarea" placeholder="Ej: Reparación o service solicitado...">' + esc(w.workOrder.requestedWork) + '</textarea></div>' +
+        '<div class="field"><label class="field-label" for="wz-eta">Fecha / plazo estimado de entrega</label><input id="wz-eta" class="input" value="' + esc(w.workOrder.etaDate) + '" placeholder="Ej: Hoy 18:00 hs / A confirmar" />' +
+          (isMod('modBudgets') ? '<div style="margin-top:8px;font-size:12.5px;color:var(--ink-secondary);">Servicios frecuentes (' + w.budgetItems.length + ' ítems · Total: <strong class="mono">' + AF.formatMoney(tots.total, cur) + '</strong>):</div><div class="chips-row">' + presetBtns + '</div>' : '') +
         '</div>' +
       '</div>' +
+      (isMod('modSignatures') ?
       '<div class="form-grid-2" style="margin-top:8px;">' +
         '<div class="field"><div class="field-label-row"><label class="field-label">Firma del cliente (conformidad)</label><button type="button" id="btn-clr-sig-cli" class="btn-link-sm">Limpiar</button></div><div class="sig-wrap"><canvas id="wz-sig-client" class="sig-canvas"></canvas><span class="sig-hint">Firmar acá con el dedo o mouse</span></div></div>' +
         '<div class="field"><div class="field-label-row"><label class="field-label">Firma del responsable de taller</label><button type="button" id="btn-clr-sig-stf" class="btn-link-sm">Limpiar</button></div><div class="sig-wrap"><canvas id="wz-sig-staff" class="sig-canvas"></canvas><span class="sig-hint">Firma del taller</span></div></div>' +
-      '</div>' +
+      '</div>' : '') +
       '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:14px;">' +
         '<button type="button" id="btn-wz-prev" class="btn btn-outline btn-lg">← Volver</button>' +
         '<button type="button" id="btn-wz-finish" class="btn btn-green btn-lg">Confirmar ingreso y abrir expediente ✓</button>' +
@@ -1013,6 +1041,7 @@
         b.onclick = function () { saveWizInputsCurrentStep(); w.reception.fuel = Number(b.getAttribute('data-pick-fuel')); persistWizardDraft(); renderWizard(); };
       });
     } else if (w.step === 4) {
+      if (isMod('modInspection2d') && $('wz-insp-board')) {
       renderInspectionComponent($('wz-insp-board'), {
         vehType: w.vehicle.type,
         damages: w.damages,
@@ -1064,7 +1093,9 @@
           }
         },
       });
+      }
 
+      if (isMod('modPhotos') && $('wz-ph-file')) {
       $('wz-ph-file').onchange = function (e) {
         var file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -1105,10 +1136,9 @@
           renderWizard();
         };
       });
+      }
     } else if (w.step === 5) {
-      var workPresets = (AF.WORK_PRESETS[app.tenant.workshopType === 'mecanica' ? 'mecanica' : 'chapa'] || []).concat(
-        app.tenant.workshopType === 'ambos' ? AF.WORK_PRESETS.mecanica : []
-      );
+      var workPresets = getWorkshopServicePresets();
       $('view-wizard').querySelectorAll('[data-wz-wp]').forEach(function (b) {
         b.onclick = function () {
           saveWizInputsCurrentStep();
@@ -1122,10 +1152,12 @@
           }
         };
       });
-      bindSignaturePad($('wz-sig-client'), w.intakeSignature.clientSignature, function (url) { w.intakeSignature.clientSignature = url; persistWizardDraft(); });
-      bindSignaturePad($('wz-sig-staff'), w.intakeSignature.staffSignature, function (url) { w.intakeSignature.staffSignature = url; persistWizardDraft(); });
-      $('btn-clr-sig-cli').onclick = function () { w.intakeSignature.clientSignature = ''; renderWizard(); };
-      $('btn-clr-sig-stf').onclick = function () { w.intakeSignature.staffSignature = ''; renderWizard(); };
+      if (isMod('modSignatures') && $('wz-sig-client')) {
+        bindSignaturePad($('wz-sig-client'), w.intakeSignature.clientSignature, function (url) { w.intakeSignature.clientSignature = url; persistWizardDraft(); });
+        bindSignaturePad($('wz-sig-staff'), w.intakeSignature.staffSignature, function (url) { w.intakeSignature.staffSignature = url; persistWizardDraft(); });
+        $('btn-clr-sig-cli').onclick = function () { w.intakeSignature.clientSignature = ''; renderWizard(); };
+        $('btn-clr-sig-stf').onclick = function () { w.intakeSignature.staffSignature = ''; renderWizard(); };
+      }
 
       $('btn-wz-finish').onclick = function () {
         saveWizInputsCurrentStep();
@@ -1194,14 +1226,16 @@
       return '<option value="' + esc(st.id) + '"' + (st.id === exp.workOrder.status ? ' selected' : '') + '>' + esc(st.id) + '</option>';
     }).join('');
 
-    var tabs = [
-      ['orden', 'Orden de trabajo'],
-      ['inspeccion', 'Inspección y daños (' + exp.damages.length + ')'],
-      ['presupuesto', 'Presupuesto'],
-      ['fotos', 'Galería (' + exp.photos.length + ')'],
-      ['salida', 'Inspección de salida'],
-      ['pdfs', 'PDFs e historial'],
-    ];
+    var tabs = [];
+    if (isMod('modWorkOrders')) tabs.push(['orden', 'Orden de trabajo']);
+    if (isMod('modInspection2d')) tabs.push(['inspeccion', 'Inspección y daños (' + exp.damages.length + ')']);
+    if (isMod('modBudgets')) tabs.push(['presupuesto', 'Presupuesto']);
+    if (isMod('modPhotos')) tabs.push(['fotos', 'Galería (' + exp.photos.length + ')']);
+    if (isMod('modExitControl')) tabs.push(['salida', 'Inspección de salida']);
+    tabs.push(['pdfs', 'PDFs e historial']);
+    if (!tabs.some(function (t) { return t[0] === app.activeExpTab; })) {
+      app.activeExpTab = tabs[0][0];
+    }
 
     $('view-expediente').innerHTML =
       '<div class="page-head">' +
@@ -1270,8 +1304,8 @@
 
   function renderExpWorkOrderTab(body, exp) {
     var wo = exp.workOrder;
-    var showChapa = app.tenant.workshopType !== 'mecanica';
-    var showMec = app.tenant.workshopType !== 'chapa';
+    var showChapa = isMod('modChapa') && app.tenant.workshopType !== 'mecanica' && app.tenant.workshopType !== 'lubricentro';
+    var showMec = isMod('modMecanica') && app.tenant.workshopType !== 'chapa';
 
     var tasksHtml = !(wo.tasks && wo.tasks.length)
       ? '<p style="color:var(--ink-muted);font-size:13px;">Sin tareas cargadas todavía.</p>'
@@ -1443,7 +1477,7 @@
     var cur = app.tenant.currency || 'ARS';
     var tots = AF.calcBudgetTotals(b);
     var canEdit = hasPerm('editBudget');
-    var allPresets = AF.WORK_PRESETS.chapa.concat(AF.WORK_PRESETS.mecanica);
+    var allPresets = getWorkshopServicePresets();
     var otherExps = (app.data.expedientes || []).filter(function (e) { return e.id !== exp.id && e.budget && e.budget.items.length; });
 
     var itemsRows = !(b.items && b.items.length)
